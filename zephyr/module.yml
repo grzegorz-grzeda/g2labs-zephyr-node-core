@@ -2,5 +2,7 @@ name: g2labs-zephyr-node-core
 build:
   cmake: .
   kconfig: Kconfig
+  sysbuild-cmake: sysbuild
+  sysbuild-kconfig: sysbuild/Kconfig
   settings:
     snippet_root: .

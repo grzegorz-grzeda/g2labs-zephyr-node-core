@@ -130,6 +130,9 @@ int node_diag_format(char *buf, size_t len, const struct node_diag_values *v)
 	}
 	put_str(&o, "app", v->app_version);
 	put_str(&o, "node", v->node_version);
+	if (v->devkey) {
+		put_raw(&o, ",\"devkey\":true");
+	}
 	put_c(&o, '}');
 
 	if (o.pos >= len || o.pos > INT_MAX) {

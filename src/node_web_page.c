@@ -597,6 +597,36 @@ static void render_access(struct node_html *out)
 		      "unencrypted (HTTP) on your network.</small></div>");
 }
 
+/* HTTP FOTA: the last run and, when none is busy, "Update now" (act=fota, the tk form). */
+static void render_fota(struct node_html *out, const struct node_fota_status *st)
+{
+	puts_raw(out, "<div class=c><p id=fs>");
+	switch (st->state) {
+	case NODE_FOTA_DOWNLOADING:
+		node_html_printf(out, "Downloading: %u %%", (unsigned int)st->pct);
+		break;
+	case NODE_FOTA_FAILED:
+		puts_raw(out, "Last update failed: ");
+		node_html_esc(out, st->err);
+		break;
+	case NODE_FOTA_DONE:
+		puts_raw(out, "Image downloaded, restarting.");
+		break;
+	case NODE_FOTA_SMP_UPLOAD:
+		puts_raw(out, "Upload over SMP running.");
+		break;
+	default:
+		puts_raw(out, "No update running.");
+		break;
+	}
+	puts_raw(out, "</p>");
+	if (st->state == NODE_FOTA_IDLE || st->state == NODE_FOTA_FAILED) {
+		puts_raw(out, "<div class=bt>"
+			      "<button form=tk name=act value=fota>Update now</button></div>");
+	}
+	puts_raw(out, "</div>");
+}
+
 void node_web_render_page(struct node_html *out, const struct node_web_page_ctx *ctx)
 {
 	struct tabs t;
@@ -640,6 +670,9 @@ void node_web_render_page(struct node_html *out, const struct node_web_page_ctx 
 			render_access(out);
 		} else {
 			render_groups(out, t.name[i]);
+			if (ctx->fota != NULL && !strcmp(t.name[i], "Firmware")) {
+				render_fota(out, ctx->fota);
+			}
 		}
 	}
 	puts_raw(out, "</section>");

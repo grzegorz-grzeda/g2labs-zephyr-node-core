@@ -40,6 +40,8 @@ if(CONFIG_NODE)
 		src/node_button_classify.c
 		src/node_reboot.c
 		src/node_html.c
+		src/node_fota_state.c
+		src/fota_image.c
 		src/node.c
 	)
 	zephyr_library_sources_ifdef(CONFIG_NODE_WEB_PAGE src/node_web_page.c)
@@ -49,6 +51,8 @@ if(CONFIG_NODE)
 	zephyr_library_sources_ifdef(CONFIG_NODE_HEALTH src/node_health.c)
 	zephyr_library_sources_ifdef(CONFIG_NODE_DIAG src/node_diag.c)
 	zephyr_library_sources_ifdef(CONFIG_NODE_SHELL src/node_shell.c)
+	zephyr_library_sources_ifdef(CONFIG_NODE_FOTA_HTTP src/node_fota.c)
+	zephyr_library_sources_ifdef(CONFIG_NODE_FOTA_SMP src/node_smp.c)
 	zephyr_linker_sources(SECTIONS src/node_fields.ld)
 	if(CONFIG_NODE_WEB)
 		zephyr_library_sources(src/node_web.c)
@@ -58,4 +62,41 @@ if(CONFIG_NODE)
 			KVMA RAM_REGION GROUP RODATA_REGION)
 	endif()
 	zephyr_library_compile_definitions(NODE_VERSION_STRING="${NODE_VERSION}")
+
+	# Signed with one of MCUboot's own keys (same SHA-256 as a root-*.pem in the MCUboot module,
+	# or no key given): anyone can sign images for it. Diagnostics then say "devkey":true.
+	if(CONFIG_BOOTLOADER_MCUBOOT AND CONFIG_MCUBOOT_GENERATE_UNSIGNED_IMAGE)
+		message(WARNING "MCUboot signature type NONE: images are not signed, "
+			"any image boots. Never ship this build.")
+	elseif(CONFIG_BOOTLOADER_MCUBOOT)
+		set(node_key "${CONFIG_MCUBOOT_SIGNATURE_KEY_FILE}")
+		set(node_dev_key FALSE)
+		# A relative path as mcuboot.cmake resolves it: the app config dir, then the west top dir.
+		if(NOT node_key STREQUAL "" AND NOT IS_ABSOLUTE "${node_key}")
+			if(EXISTS "${APPLICATION_CONFIG_DIR}/${node_key}")
+				set(node_key "${APPLICATION_CONFIG_DIR}/${node_key}")
+			elseif(WEST_TOPDIR)
+				set(node_key "${WEST_TOPDIR}/${node_key}")
+			endif()
+		endif()
+		if(node_key STREQUAL "")
+			set(node_dev_key TRUE)
+		elseif(NOT EXISTS "${node_key}")
+			message(WARNING "MCUboot signing key ${node_key} not found: dev-key check skipped")
+		elseif(DEFINED ZEPHYR_MCUBOOT_MODULE_DIR)
+			file(SHA256 "${node_key}" node_key_sha)
+			file(GLOB node_dev_keys "${ZEPHYR_MCUBOOT_MODULE_DIR}/root-*.pem")
+			foreach(k ${node_dev_keys})
+				file(SHA256 "${k}" k_sha)
+				if(k_sha STREQUAL node_key_sha)
+					set(node_dev_key TRUE)
+				endif()
+			endforeach()
+		endif()
+		if(node_dev_key)
+			message(WARNING "Signed with MCUboot's default (development) key: "
+				"never ship this image. Set SB_CONFIG_BOOT_SIGNATURE_KEY_FILE.")
+			zephyr_library_compile_definitions(NODE_FOTA_DEV_KEY=1)
+		endif()
+	endif()
 endif()

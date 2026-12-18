@@ -27,6 +27,13 @@
 #define APP_VERSION_TEXT ""
 #endif
 
+/* CMake: signed with MCUboot's default (development) key. */
+#if defined(NODE_FOTA_DEV_KEY)
+#define DEV_KEY true
+#else
+#define DEV_KEY false
+#endif
+
 #define EXTRA_MAX 96
 
 static const char *reset_cause = "unknown";
@@ -69,6 +76,7 @@ int node_diag_json(char *buf, size_t len)
 		.reset = reset_cause,
 		.app_version = APP_VERSION_TEXT,
 		.node_version = node_version(),
+		.devkey = DEV_KEY,
 		.uptime_s = (uint32_t)(k_uptime_get() / 1000),
 	};
 #if defined(CONFIG_NODE_CLOCK)

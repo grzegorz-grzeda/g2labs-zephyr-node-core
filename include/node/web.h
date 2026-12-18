@@ -67,7 +67,7 @@ void node_app_web_status(struct node_html *out);
  * A button on the page: <button form=tk name=act value=<name>> (inside node_app_web_status(),
  * for example) posts act=<name> to /save with the CSRF token. The handler runs instead of a
  * save, nothing is stored, no restart; it returns the HTTP status (e.g. 204: the browser stays
- * on the page), the reply has no body.
+ * on the page; 303: the browser loads the page again, on the same tab), the reply has no body.
  */
 struct node_web_action {
 	const char *name;

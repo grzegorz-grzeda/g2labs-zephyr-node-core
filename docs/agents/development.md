@@ -39,6 +39,20 @@ west flash -d $M/build
 
 The sample logs `node core <version>` at boot. Check the board first (`esptool --port /dev/ttyACM0 read-mac`): the Nodes in the field (zled, water-meter) must not get the sample.
 
+## Application prerequisites (FOTA)
+
+- A `VERSION` file in the Application (HTTP FOTA compares image versions; the build fails without `zephyr/app_version.h`).
+- Signing key: `SB_CONFIG_BOOT_SIGNATURE_KEY_FILE="<path>"` in the Application's `sysbuild.conf`, an ECDSA P-256 key (home-network ADR-0007). Nothing else: the module's sysbuild hooks make MCUboot the bootloader and add `CONFIG_MCUBOOT_DOWNGRADE_PREVENTION=y`.
+- The module's `mcuboot.conf` is applied after the Application's `sysbuild/mcuboot.conf`, so its values win. To change one, turn all module defaults off with `SB_CONFIG_NODE_MCUBOOT_DEFAULTS=n` and set them yourself.
+- With MCUboot's default (dev) key the CMake step warns and diagnostics carry `"devkey":true`. Release images are built with the release key, never re-signed afterwards (the flag is set at build time).
+- `CONFIG_NODE_FOTA_SMP=n` removes the SMP server; `CONFIG_NODE_FOTA_HTTP=n` the HTTP pull.
+
+## On-device FOTA checks
+
+1. HTTP pull: put the signed image on a web server, set `fw_url` (page or `node fota url <url>`), press "Update now" or run `node fota`; check the version after the restart.
+2. SMP: `smpmgr --ip <node> upgrade zephyr.signed.bin`.
+3. Rollback: install a new image (HTTP pull or SMP) while the Wi-Fi AP is up, then switch the AP off before the Node restarts into it, so the new image never confirms; after 5 min the Node reboots into the previous image.
+
 ## Release
 
 1. Bump `VERSION` (SemVer contract in `CLAUDE.md`), move `[Unreleased]` in `CHANGELOG.md` under the new version.

@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0
+# Sysbuild defaults of the G2Labs Node core (module.yml: sysbuild-kconfig).
+
+config NODE_MCUBOOT_DEFAULTS
+	bool "Node core: MCUboot by default, with downgrade prevention"
+	default y
+	help
+	  Makes MCUboot the default bootloader (SB_CONFIG_BOOTLOADER_MCUBOOT)
+	  and appends the module's sysbuild/mcuboot.conf to the MCUboot image
+	  (CONFIG_MCUBOOT_DOWNGRADE_PREVENTION), and ECDSA P-256 as the default
+	  signature type. An Application then sets only
+	  SB_CONFIG_BOOT_SIGNATURE_KEY_FILE in its sysbuild.conf (nothing for
+	  MCUboot's development key, flagged in diagnostics). Turn off with
+	  SB_CONFIG_NODE_MCUBOOT_DEFAULTS=n.
+
+# The module's Kconfig is read before the bootloader choice: this default comes first.
+choice BOOTLOADER
+	default BOOTLOADER_MCUBOOT if NODE_MCUBOOT_DEFAULTS
+endchoice
+
+# ECDSA P-256 signatures (the G2Labs firmware-key default), not MCUboot's RSA-2048.
+choice BOOT_SIGNATURE_TYPE
+	default BOOT_SIGNATURE_TYPE_ECDSA_P256 if NODE_MCUBOOT_DEFAULTS
+endchoice

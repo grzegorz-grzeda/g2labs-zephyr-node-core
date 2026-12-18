@@ -49,6 +49,8 @@ int main(void)
 }
 ```
 
+Prerequisites: a `VERSION` file in the Application, and the signing key in its `sysbuild.conf` (`SB_CONFIG_BOOT_SIGNATURE_KEY_FILE`, ECDSA P-256); see [docs/agents/development.md](docs/agents/development.md).
+
 Headers live under `<node/...>`. Application hooks (`node_app_button_short()`, `node_app_factory_armed()`, `node_app_pre_reboot()`, `node_app_diag_extra()`) have weak defaults; define the ones you need.
 
 ## Layout

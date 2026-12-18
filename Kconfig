@@ -127,6 +127,48 @@ config NODE_HEALTH
 	default y if TASK_WDT
 	depends on TASK_WDT
 
+config NODE_FOTA_HTTP
+	bool "FOTA: HTTP pull from the fw_url Field"
+	default y if HTTP_CLIENT && MCUBOOT_IMG_MANAGER
+	depends on HTTP_CLIENT && MCUBOOT_IMG_MANAGER && IMG_MANAGER && STREAM_FLASH && \
+		   NET_SOCKETS && NODE_HEALTH
+	help
+	  Downloads a signed MCUboot image over plain HTTP into slot 1, marks
+	  it for a test boot and restarts (node_fota_start(), `node fota`,
+	  the Firmware tab's "Update now"). The image must not be older than
+	  the Application's VERSION. The snippet node-core enables what it
+	  needs.
+
+config NODE_FOTA_SMP
+	bool "FOTA: SMP (MCUmgr) over UDP 1337, img and os groups"
+	depends on NETWORKING && NET_IPV4 && NET_UDP && NET_SOCKETS && FLASH && \
+		   MCUBOOT_IMG_MANAGER && IMG_MANAGER && NODE_HEALTH
+	depends on !MCUBOOT_BOOTLOADER_MODE_SINGLE_APP
+	select NET_BUF
+	select ZCBOR
+	select CRC
+	select MCUMGR
+	select MCUMGR_TRANSPORT_UDP
+	select MCUMGR_TRANSPORT_UDP_IPV4
+	select MCUMGR_GRP_IMG
+	select MCUMGR_GRP_OS
+	select MCUMGR_GRP_OS_MCUMGR_PARAMS
+	select MCUMGR_MGMT_NOTIFICATION_HOOKS
+	select MCUMGR_GRP_OS_RESET_HOOK
+	select MCUMGR_GRP_IMG_UPLOAD_CHECK_HOOK if NODE_FOTA_HTTP
+	select MCUMGR_GRP_IMG_STATUS_HOOKS if NODE_FOTA_HTTP
+	help
+	  Owns SMP: turns on MCUmgr's SMP server over UDP (port 1337) with the
+	  img and os groups (no settings group, ISSUE-0006). `os reset` tells
+	  Home Assistant the Node goes offline first; an upload is refused
+	  while an HTTP pull runs. Unauthenticated (SPEC-0002). The snippet
+	  node-core sets it; =n leaves MCUmgr off.
+
+# Tunables of the SMP server (zled's values), defaults here so they need no line in a .conf.
+# Module Kconfig is read before subsys/, so these defaults come first.
+config MCUMGR_TRANSPORT_WORKQUEUE_STACK_SIZE
+	default 4096 if NODE_FOTA_SMP
+
 config NODE_DIAG
 	bool "Diagnostics (node_diag_json)"
 	default y if WIFI && HWINFO

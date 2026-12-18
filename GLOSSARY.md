@@ -29,7 +29,8 @@
 - **FOTA**: firmware update over the network, by HTTP pull or SMP push, into slot 1 followed by an MCUboot swap.
 - **HTTP pull**: the Node downloads the image from its `fw_url` (e.g. served by Home Assistant).
 - **SMP push**: a PC uploads the image over SMP (MCUmgr) on UDP port 1337.
-- **Image confirmation**: marking a new image permanent, done after Wi-Fi and MQTT are up; otherwise the next reboot rolls back.
+- **Image confirmation**: marking a new image permanent, done after Wi-Fi and MQTT are up (Wi-Fi only without MQTT); otherwise after 5 min the Node reboots and MCUboot rolls back.
+- **Dev key**: MCUboot's public default signing key; an image signed with it is flagged (`"devkey":true` in diagnostics) and must not reach the field.
 - **Downgrade prevention**: MCUboot refuses an image with a lower version than the running one.
 
 ## Home Assistant

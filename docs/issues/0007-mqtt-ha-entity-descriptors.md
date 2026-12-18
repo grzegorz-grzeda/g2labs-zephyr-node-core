@@ -24,6 +24,7 @@ Delivers the MQTT connection and base Discovery, and Entity descriptors for Appl
 - [ ] Raw Discovery JSON hook for entities the descriptors do not cover.
 - [ ] `unique_id` = `<uid prefix>_<Device ID>_<suffix>`. Topics as in zled today (ADR-0003).
 - [ ] `CONFIG_NODE_MQTT` turns all of it off.
+- [ ] Image confirmation on the first broker connection: `node_health_image_ok()` when `node_confirm_due(true, …, true)` (ISSUE-0005); until this lands, a `CONFIG_NODE_MQTT=y` build never confirms and rolls back after 5 min.
 - [ ] Unit tests: Discovery JSON from descriptors matches golden payloads captured from zled and water-meter.
 
 ## Test plan

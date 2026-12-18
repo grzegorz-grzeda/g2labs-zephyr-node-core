@@ -7,6 +7,7 @@
 #ifndef NODE_DIAG_H_
 #define NODE_DIAG_H_
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -15,8 +16,9 @@ extern "C" {
 #endif
 
 /*
- * Buffer that holds the worst-case diagnostics JSON (617 bytes: 32-char SSID of control
- * characters escaped to 6 bytes each, the longest of every other value, 95-byte extra).
+ * Buffer that holds the worst-case diagnostics JSON (631 bytes: 32-char SSID of control
+ * characters escaped to 6 bytes each, the longest of every other value, 95-byte extra,
+ * "devkey":true).
  */
 #define NODE_DIAG_JSON_MAX 640
 
@@ -33,6 +35,7 @@ struct node_diag_values {
 	const char *synced;   /* ISO 8601 time of the last sync; NULL: not synced */
 	const char *app_version;  /* APP_VERSION_STRING or "" */
 	const char *node_version; /* node_version() */
+	bool devkey; /* signed with MCUboot's default key: "devkey":true after the versions */
 };
 
 /*

@@ -265,6 +265,77 @@ ZTEST(node_diag, test_escaping_growth_is_counted_in_the_size_check)
 	zassert_str_equal(buf, want);
 }
 
+/* ISSUE-0005: a build signed with MCUboot's default key says so, after the versions. */
+ZTEST(node_diag, test_dev_key_build_appends_devkey_after_versions)
+{
+	struct node_diag_values v = base();
+	static const char want[] =
+		"{\"rssi\":-61,\"ssid\":\"home\",\"channel\":6,\"ip\":\"192.168.1.23\","
+		"\"uptime\":3600,\"reset\":\"power-on\",\"time\":null,\"synced\":null,"
+		"\"app\":\"1.4.0\",\"node\":\"0.1.0\",\"devkey\":true}";
+	char buf[384];
+
+	v.devkey = true;
+	zassert_equal(node_diag_format(buf, sizeof(buf), &v), (int)strlen(want), "%s", buf);
+	zassert_str_equal(buf, want);
+}
+
+/* A release-key build keeps zled's document: no "devkey" member at all (not false). */
+ZTEST(node_diag, test_release_key_build_has_no_devkey_member)
+{
+	struct node_diag_values v = base();
+	char buf[384];
+
+	v.devkey = false;
+	zassert_true(node_diag_format(buf, sizeof(buf), &v) > 0);
+	zassert_is_null(strstr(buf, "devkey"), "%s", buf);
+}
+
+/* The worst case with the flag still fits NODE_DIAG_JSON_MAX (617 + 14 bytes). */
+ZTEST(node_diag, test_worst_case_with_devkey_fits_node_diag_json_max)
+{
+	static char buf[NODE_DIAG_JSON_MAX];
+	char ssid[33], reset[42], extra[96], time[48], synced[48], app[32], node[32];
+	struct node_diag_values v;
+	int rc;
+
+	memset(ssid, 0x01, 32);
+	ssid[32] = '\0';
+	memcpy(reset, "watchdog: ", 10);
+	memset(reset + 10, 't', 31);
+	reset[41] = '\0';
+	extra[0] = ',';
+	memset(extra + 1, '1', 94);
+	extra[95] = '\0';
+	memset(time, 'T', 47);
+	time[47] = '\0';
+	memset(synced, 'S', 47);
+	synced[47] = '\0';
+	memset(app, 'a', 31);
+	app[31] = '\0';
+	memset(node, 'n', 31);
+	node[31] = '\0';
+	v = (struct node_diag_values){
+		.rssi = -128,
+		.ssid = ssid,
+		.channel = 255,
+		.ip = "255.255.255.255",
+		.uptime_s = UINT32_MAX,
+		.reset = reset,
+		.extra = extra,
+		.time = time,
+		.synced = synced,
+		.app_version = app,
+		.node_version = node,
+		.devkey = true,
+	};
+	rc = node_diag_format(buf, sizeof(buf), &v);
+	zassert_true(rc > 0, "rc %d with NODE_DIAG_JSON_MAX %d", rc, NODE_DIAG_JSON_MAX);
+	zassert_equal(strlen(buf), (size_t)rc);
+	zassert_not_null(strstr(buf, "\"node\":\"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\",\"devkey\":true}"),
+			 "%s", buf);
+}
+
 /* Reset cause names: zled's diag.c table; the first match in its order wins. */
 ZTEST(node_diag, test_reset_cause_single_flags)
 {

@@ -21,13 +21,13 @@ The Node core is a Zephyr module that turns an ESP32-C6 board into a managed hom
 | settings | Field descriptor registry, load/clamp/save, shell | `config.c`, `form.c` |
 | wifi / provision | Stored network, retry, Setup mode AP + DHCP + catch-all DNS | `wifi.c`, `provision.c` |
 | web | HTTP server, auth, CSRF, back-off, core tabs, Application tabs, API token, `/api/*` registry | `web.c` |
-| fota | HTTP pull, SMP/UDP img/os, health-gated Image confirmation | `fota.c`, `fota_image.c`, `smp_hooks.c` |
+| fota | HTTP pull, SMP/UDP img/os, health-gated Image confirmation | `node_fota.c`, `node_fota_state.c`, `fota_image.c`, `node_smp.c`, `node_health.c` (confirm) |
 | smp settings | write-only settings group from `smp_writable` fields | `smp_hooks.c` |
 | clock | SNTP, POSIX TZ | `clock.c`, `tz.c` |
 | health / diag | task watchdog, reset cause, diagnostics JSON | `health.c`, `diag.c` |
 | button | 10 s Factory reset, short press forwarded to the Application | `button.c` |
 | mqtt / ha | connection, last will, availability, base Discovery, Entity descriptors | `mqtt_ha.c` |
-| build defaults | `sysbuild.conf`, MCUboot config, ESP32-C6 partitions, `sections-rom.ld` | root files |
+| build defaults | MCUboot default and `sysbuild/mcuboot.conf` via `zephyr/module.yml` sysbuild hooks (board default partitions) | `sysbuild/` |
 
 ## Seams
 

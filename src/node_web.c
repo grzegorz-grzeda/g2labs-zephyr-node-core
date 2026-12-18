@@ -138,6 +138,12 @@ static void render_form(const char *msg)
 		.setup = node_provision_active(),
 	};
 
+#if defined(CONFIG_NODE_FOTA_HTTP)
+	static struct node_fota_status fota;
+
+	node_fota_status(&fota);
+	ctx.fota = &fota;
+#endif
 	current_ssid(ssid);
 	diag[0] = '\0';
 #if defined(CONFIG_NODE_DIAG)
@@ -336,6 +342,12 @@ static void send_page(struct http_response_ctx *rsp, enum http_status status)
 	rsp->body_len = out.len;
 }
 
+/* A 303 from an action: GET the page again (no-store as the page). */
+static const struct http_header to_page_hdr[] = {
+	{.name = "Location", .value = "/"},
+	{.name = "Cache-Control", .value = "no-store"},
+};
+
 static void send_empty(struct http_response_ctx *rsp, enum http_status status)
 {
 	rsp->status = status;
@@ -403,7 +415,14 @@ static void act(const char *name, struct http_response_ctx *rsp)
 	}
 	STRUCT_SECTION_FOREACH(node_web_action, a) {
 		if (!strcmp(name, a->name)) {
-			send_empty(rsp, node_web_status_norm(a->handler()));
+			int st = node_web_status_norm(a->handler());
+
+			send_empty(rsp, st);
+			if (st == HTTP_303_SEE_OTHER) {
+				/* Back to the page; the browser keeps the tab (#name). */
+				rsp->headers = to_page_hdr;
+				rsp->header_count = ARRAY_SIZE(to_page_hdr);
+			}
 			return;
 		}
 	}

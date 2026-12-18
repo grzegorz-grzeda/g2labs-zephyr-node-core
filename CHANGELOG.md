@@ -16,9 +16,14 @@ All notable changes to this project are documented here. The format follows [Kee
 - Factory reset skips `node_app_pre_reboot()` (`node_reboot_prepare_ex()`): the Application must not write settings back into the erased partition (ISSUE-0003).
 
 - Configuration page (ISSUE-0004): the module owns the HTTP service with `/`, `/save`, `/alive`; tabs Status, Wi-Fi, MQTT, Application tabs, Time, Firmware, Access rendered from Field descriptors (zled markup); Basic admin auth with back-off, CSRF and same-origin checks; API token (make, show once, revoke); `NODE_API_DEFINE`, `NODE_WEB_ACTION_DEFINE`, `NODE_FIELDS_DEFINE_EX` (grid cards), `node_app_web_status()`; `node web` shell; `scripts/web_form.py` (also handles `<option value=...>`).
+- FOTA (ISSUE-0005): HTTP pull from the `fw_url` Field (`node_fota_start()`/`node_fota_status()`, `node fota [url]`, `node fota url <url>`, the Firmware tab's "Update now" with the last run's state), SMP over UDP 1337 owned by `CONFIG_NODE_FOTA_SMP` (selects MCUmgr; img and os groups, `os reset` hook, uploads refused while an HTTP pull runs and shown on the Firmware tab), completeness check of a pulled image against Content-Length and the image's own size, image confirmation on Wi-Fi L4 up when `CONFIG_NODE_MQTT` is off (a failed confirm write keeps the revert timer); `CONFIG_NODE_FOTA_HTTP`; zled's `fota_image.c` and `test_fota` moved in.
+- Sysbuild defaults shipped by the module (`zephyr/module.yml` `sysbuild-cmake`/`sysbuild-kconfig`): MCUboot as the default bootloader, ECDSA P-256 as the default signature type and `CONFIG_MCUBOOT_DOWNGRADE_PREVENTION=y` in the MCUboot image (`SB_CONFIG_NODE_MCUBOOT_DEFAULTS`); an Application sets only `SB_CONFIG_BOOT_SIGNATURE_KEY_FILE`. A build signed with one of MCUboot's own keys (SHA-256 match) warns at CMake time and adds `"devkey":true` to the diagnostics (ISSUE-0005).
+- `NODE_WEB_ACTION_DEFINE` handlers may return 303: the browser loads the page again (ISSUE-0005).
 
 ### Changed
 
+- `samples/minimal` has no `sysbuild.conf` or `sysbuild/` any more (the module's defaults apply) and gains a `VERSION` file, which HTTP FOTA requires (ISSUE-0005).
+- Signature type defaults to ECDSA P-256 (home-network ADR-0007); zled built RSA-2048. Nodes running zled's RSA MCUboot need a USB MCUboot reflash, or `SB_CONFIG_BOOT_SIGNATURE_TYPE_RSA=y` until then (ISSUE-0005).
 - Shell: zled's `clock` and `diag` commands are now `node clock ...` and `node diag ...` (ISSUE-0003).
 - Diagnostics JSON escapes string values (quote, backslash, control characters); zled printed the SSID raw (ISSUE-0003).
 - Loading stored settings is stricter than in zled: malformed numbers, a minus sign on unsigned fields, an embedded NUL or an invalid time zone keep the default instead of being half-parsed; out-of-range numbers are clamped (ISSUE-0002).

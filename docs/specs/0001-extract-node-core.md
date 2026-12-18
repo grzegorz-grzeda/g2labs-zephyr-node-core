@@ -22,7 +22,7 @@ On 2026-12-18 the two repos compared as follows:
 
 | State | Files |
 |---|---|
-| Identical | `clock.c`, `form.c/.h`, `fota.c`, `fota_image.c`, `tz.c`, `wifi.c`, `scripts/web_form.py`, `sysbuild.conf` |
+| Identical | `clock.c`, `form.c/.h`, `fota.c`, `fota_image.c`, `tz.c`, `wifi.c`, `scripts/web_form.py` |
 | Near-identical (≤ 20 lines differ) | `provision.c`, `health.c`, `diag.c`, `main.c`, `button.c`, `smp_hooks.c` |
 | Shared skeleton, app-specific content | `web.c` (1185 lines, ~270 differ), `config.c` (one hand-written `if (!strcmp(key…))` per setting), `mqtt_ha.c` (912 lines, ~640 differ) |
 
@@ -62,11 +62,11 @@ Non-goals:
 | D7 | Wire compatibility: settings keys, MQTT topics, `unique_id`s and the mDNS name stay as they are. Existing module fields keep their `app/` keys. New module fields use `node/`. | grill Q7, ADR-0003 |
 | D8 | SemVer. `v0.x` may break the API. The module version shows in diagnostics and as an attribute of the Firmware entity. | grill Q8 |
 | D9 | Home Assistant entities are declared as Entity descriptors. Raw Discovery JSON is the escape hatch (e.g. zled's light with effects). | grill Q9, ADR-0002 |
-| D10 | The module ships default `sysbuild.conf`, and MCUboot config; the board's default partitions are used (zled has no partition overlay). The Application sets the signing key path, one key per product (home-network ADR-0007). The module holds no keys. | grill Q10 |
+| D10 | The module ships sysbuild defaults through `zephyr/module.yml` hooks (MCUboot bootloader, ECDSA P-256, `DOWNGRADE_PREVENTION`; opt-out `SB_CONFIG_NODE_MCUBOOT_DEFAULTS=n`), so the Application needs no `sysbuild/` of its own; the board's default partitions are used (zled has no partition overlay). The Application sets the signing key path, one key per product (home-network ADR-0007). The module holds no keys. | grill Q10 |
 | D11 | Unit tests on `native_sim` with twister, plus `samples/minimal` built for `esp32c6_devkitc` in CI. Applications keep their own CI. | grill Q11 |
 | D12 | Public repo, Apache-2.0. | grill Q12 |
 | D13 | Decisions live in this repo. home-network only records firmware changes in its Node docs and CHANGELOG. | grill Q13 |
-| D14 | FOTA has two paths with one confirmation rule: HTTP pull from `fw_url` and SMP/UDP push (img and os groups, reset hook that tells HA first). The image is confirmed after Wi-Fi and MQTT are up (zled ADR-0004). Each path can be turned off in Kconfig. | grill Q14 |
+| D14 | FOTA has two paths with one confirmation rule: HTTP pull from `fw_url` and SMP/UDP push (img and os groups, reset hook that tells HA first). The image is confirmed after Wi-Fi and MQTT are up (zled ADR-0004); without MQTT, after the Wi-Fi station's L4 connection. Each path can be turned off in Kconfig. | grill Q14 |
 | D15 | Settings over SMP: write only. The allowlist comes from the `smp_writable` flag in the Field descriptor. A secret field with the flag fails the build (`BUILD_ASSERT`). | grill Q15 |
 | D16 | SMP stays unauthenticated. Protection comes from signed images, Downgrade prevention and network segmentation. Authentication is SPEC-0002. | grill Q16 |
 | D17 | Milestones: `v0.1.0` zled on the module, `v0.2.0` water-meter on the module, `v1.0.0` after both run stable in production for about 2 weeks. | grill Q17 |

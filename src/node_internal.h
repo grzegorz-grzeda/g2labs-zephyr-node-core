@@ -15,6 +15,13 @@ void node_mqtt_going_down(void);
 void node_mqtt_clock_changed(void); /* first sync or new zone: republish diagnostics */
 void node_mqtt_fota_progress(int pct);
 
+/*
+ * HTTP pull vs SMP upload (node_fota.c, CONFIG_NODE_FOTA_HTTP): one writer of slot 1 at a time.
+ * begin: false while a pull runs, else the SMP upload is marked running. end: it stopped.
+ */
+bool node_fota_smp_begin(void);
+void node_fota_smp_end(void);
+
 /* node_reboot() with node_reboot_prepare_ex(why, app_hook). */
 FUNC_NORETURN void node_reboot_ex(const char *why, bool app_hook);
 

@@ -10,6 +10,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <node/config.h>
+#include <node/fota.h>
 #include <node/web.h>
 
 #include "form.h"
@@ -28,6 +29,8 @@ struct node_web_page_ctx {
 	const char *csrf;       /* this boot's CSRF token */
 	const char *msg;        /* NULL, or a message shown above the tabs */
 	bool setup;             /* Setup mode: opens on the Wi-Fi tab */
+	/* HTTP FOTA state for the Firmware tab; NULL: no HTTP pull (no status, no button) */
+	const struct node_fota_status *fota;
 };
 
 /* The whole Configuration page. Secrets show only "set / not set". */

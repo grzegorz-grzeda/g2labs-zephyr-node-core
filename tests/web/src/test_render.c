@@ -455,6 +455,121 @@ ZTEST(web_page, test_firmware_tab_matches_zled)
 	       "</div></section><section id=p6 data-t=6>");
 }
 
+/*
+ * ISSUE-0005: with HTTP FOTA the Firmware tab shows the last run and an "Update now" button that
+ * posts act=fota with the CSRF token (the token buttons' form, tk).
+ */
+#define FOTA_BTN "<button form=tk name=act value=fota>Update now</button>"
+
+static struct node_fota_status fota;
+
+/* The Firmware tab's HTML (section p5) of the page; fails when absent. */
+static const char *firmware_tab(char *tab, size_t len)
+{
+	const char *p = page();
+	size_t from = at(p, "<section id=p5 data-t=5>");
+	size_t to = at(p, "<section id=p6 data-t=6>");
+
+	zassert_true(to > from && to - from < len);
+	memcpy(tab, p + from, to - from);
+	tab[to - from] = '\0';
+	return tab;
+}
+
+static char tab[4096];
+
+ZTEST(web_page, test_firmware_tab_idle_shows_state_and_update_button)
+{
+	fota = (struct node_fota_status){.state = NODE_FOTA_IDLE};
+	ctx.fota = &fota;
+
+	const char *t = firmware_tab(tab, sizeof(tab));
+
+	has(t, "<label>Image URL<input name=fw_url maxlength=127 value=\"\">");
+	has(t, "<p id=fs>No update running.</p><div class=bt>" FOTA_BTN "</div>");
+	zassert_true(at(t, "name=fw_url") < at(t, FOTA_BTN), "the URL comes first");
+}
+
+ZTEST(web_page, test_update_button_posts_the_csrf_form)
+{
+	fota = (struct node_fota_status){.state = NODE_FOTA_IDLE};
+	ctx.fota = &fota;
+
+	const char *p = page();
+
+	has(p, FOTA_BTN);
+	has(p, "<form id=tk method=post action=/save><input type=hidden name=csrf value=" CSRF
+	       "></form>");
+}
+
+ZTEST(web_page, test_firmware_tab_downloading_shows_percent_and_no_button)
+{
+	fota = (struct node_fota_status){.state = NODE_FOTA_DOWNLOADING, .pct = 42};
+	ctx.fota = &fota;
+
+	const char *t = firmware_tab(tab, sizeof(tab));
+
+	has(t, "<p id=fs>Downloading: 42 %</p>");
+	zassert_is_null(strstr(t, "value=fota"), "no second start while busy");
+}
+
+ZTEST(web_page, test_firmware_tab_failed_shows_error_and_button)
+{
+	fota = (struct node_fota_status){.state = NODE_FOTA_FAILED, .pct = 20};
+	strcpy(fota.err, "HTTP 404");
+	ctx.fota = &fota;
+
+	const char *t = firmware_tab(tab, sizeof(tab));
+
+	has(t, "<p id=fs>Last update failed: HTTP 404</p><div class=bt>" FOTA_BTN "</div>");
+}
+
+/* The error may quote a server's reply: it is text, not HTML. */
+ZTEST(web_page, test_firmware_tab_error_text_is_escaped)
+{
+	fota = (struct node_fota_status){.state = NODE_FOTA_FAILED};
+	strcpy(fota.err, "<b>bad</b> & \"x\"");
+	ctx.fota = &fota;
+
+	const char *t = firmware_tab(tab, sizeof(tab));
+
+	has(t, "<p id=fs>Last update failed: &lt;b&gt;bad&lt;/b&gt; &amp; &quot;x&quot;</p>");
+	zassert_is_null(strstr(t, "<b>bad"));
+}
+
+ZTEST(web_page, test_firmware_tab_done_says_restarting_and_no_button)
+{
+	fota = (struct node_fota_status){.state = NODE_FOTA_DONE, .pct = 100};
+	ctx.fota = &fota;
+
+	const char *t = firmware_tab(tab, sizeof(tab));
+
+	has(t, "<p id=fs>Image downloaded, restarting.</p>");
+	zassert_is_null(strstr(t, "value=fota"));
+}
+
+ZTEST(web_page, test_firmware_tab_smp_upload_shows_line_and_no_button)
+{
+	fota = (struct node_fota_status){.state = NODE_FOTA_SMP_UPLOAD};
+	ctx.fota = &fota;
+
+	const char *t = firmware_tab(tab, sizeof(tab));
+
+	has(t, "<p id=fs>Upload over SMP running.</p>");
+	zassert_is_null(strstr(t, "value=fota"), "no HTTP pull during an SMP upload");
+}
+
+/* CONFIG_NODE_FOTA_HTTP=n: no state line, no button (the tab is zled's, see above). */
+ZTEST(web_page, test_without_http_fota_no_state_and_no_button)
+{
+	ctx.fota = NULL;
+
+	const char *p = page();
+
+	zassert_is_null(strstr(p, "value=fota"));
+	zassert_is_null(strstr(p, "id=fs"));
+}
+
 ZTEST(web_page, test_access_tab_without_password_or_token)
 {
 	const char *p = page();
