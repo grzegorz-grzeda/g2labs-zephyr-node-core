@@ -1,0 +1,47 @@
+---
+id: arch/overview
+type: architecture
+title: Node core architecture
+status: ready
+related: [SPEC-0001, ADR-0001, ADR-0002, ADR-0003, SPEC-0002]
+created: 2026-12-18
+updated: 2026-12-18
+source: grill 2026-12-18; source comparison of zephyr-ha-led and zephyr-water-meter
+---
+
+# Node core architecture
+
+The Node core is a Zephyr module that turns an ESP32-C6 board into a managed home Node: it joins Wi-Fi (or opens Setup mode), serves the Configuration page, takes FOTA, keeps time, watches its own health and talks to Home Assistant over MQTT. The Application adds only its device logic and declares its settings and entities as tables.
+
+## Components
+
+| Component | Responsibility | Origin (zled file) |
+|---|---|---|
+| identity | Device ID, host and `unique_id` prefixes | `config.c` |
+| settings | Field descriptor registry, load/clamp/save, shell | `config.c`, `form.c` |
+| wifi / provision | Stored network, retry, Setup mode AP + DHCP + catch-all DNS | `wifi.c`, `provision.c` |
+| web | HTTP server, auth, CSRF, back-off, core tabs, Application tabs, API token, `/api/*` registry | `web.c` |
+| fota | HTTP pull, SMP/UDP img/os, health-gated Image confirmation | `fota.c`, `fota_image.c`, `smp_hooks.c` |
+| smp settings | write-only settings group from `smp_writable` fields | `smp_hooks.c` |
+| clock | SNTP, POSIX TZ | `clock.c`, `tz.c` |
+| health / diag | task watchdog, reset cause, diagnostics JSON | `health.c`, `diag.c` |
+| button | 10 s Factory reset, short press forwarded to the Application | `button.c` |
+| mqtt / ha | connection, last will, availability, base Discovery, Entity descriptors | `mqtt_ha.c` |
+| build defaults | `sysbuild.conf`, MCUboot config, ESP32-C6 partitions, `sections-rom.ld` | root files |
+
+## Seams
+
+- Application to core: `NODE_FIELDS_DEFINE`, `NODE_ENTITY`, `node_web_register_tab`, `node_api_register` and a short-press callback. Nothing else of the Application is visible to the core.
+- Core to Application: entity state getters and command handlers, field change notifications.
+- Test seams: settings and form logic, Discovery JSON generation and FOTA image checks are pure functions tested on `native_sim`.
+
+## Data flow
+
+Boot: MCUboot, then `node_init()`, which loads settings from the field table and starts Wi-Fi or Setup mode. Once connected it starts SNTP, mDNS, the web server, SMP and MQTT. On the first MQTT connect it publishes Discovery and confirms a pending image. Commands from HA go to the Entity descriptor handlers. Settings saved on the page or over SMP are written immediately, and `reboot_required` fields apply after a restart.
+
+## Threat model (short)
+
+- Assets: Wi-Fi, MQTT and admin credentials, the API token, device integrity.
+- Configuration page: Basic auth, CSRF and same-origin checks, login back-off. Before a password is set it is open only on the setup AP.
+- SMP/UDP: unauthenticated (SPEC-0002). Integrity comes from MCUboot signature checks and Downgrade prevention, exposure is limited by network segmentation. Settings over SMP are write-only and exclude secrets by construction (ADR-0002).
+- Keys: none in the module. One signing key per product, held by the owner (home-network ADR-0007).

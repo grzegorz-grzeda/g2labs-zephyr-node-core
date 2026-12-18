@@ -1,0 +1,35 @@
+---
+id: ISSUE-0009
+type: issue
+title: Migrate zled to the Node core (v0.1.0)
+status: ready
+spec: SPEC-0001
+group: core
+labels: [migration, zled]
+depends_on: [ISSUE-0002, ISSUE-0003, ISSUE-0004, ISSUE-0005, ISSUE-0006, ISSUE-0007, ISSUE-0008]
+release: 0.1.0
+created: 2026-12-18
+updated: 2026-12-18
+source: grill 2026-12-18
+---
+
+# ISSUE-0009: Migrate zled to the Node core (v0.1.0)
+
+Releases module `v0.1.0` and moves zephyr-ha-led onto it with no visible change, as part of SPEC-0001 (D6, D7, D17).
+
+## Acceptance criteria
+- [ ] zled `west.yml` pins `g2labs-zephyr-node-core` `v0.1.0`. The shared files listed in SPEC-0001 Problem are deleted from zled.
+- [ ] zled declares its fields (LED, relays, climate sensor, boot policies) and entities through the descriptors, with the light kept on the raw JSON hook.
+- [ ] Discovery payloads and topics match the golden capture, except for the added version attribute.
+- [ ] Flash and RAM no more than 5 % above zled `main` before the migration (N1).
+- [ ] FOTA on `iot-11`, then `iot-06`: no reconfiguration, no duplicate entities, image confirmed after MQTT. Each upload path used at least once.
+- [ ] zled CHANGELOG and docs updated. home-network Node docs `iot-06` and `iot-11` updated.
+
+## Test plan
+zled unit tests stay green. Golden comparison. On-device FOTA as above, recorded in this issue.
+
+## Notes for the agent
+Relays, Boot policy, effects, Progress and the climate sensor stay in zled. Changes land in both repos. Commit each separately.
+
+## Out of scope
+water-meter (ISSUE-0010).

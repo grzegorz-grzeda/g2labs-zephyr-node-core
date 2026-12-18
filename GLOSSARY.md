@@ -1,0 +1,38 @@
+# Glossary
+
+## Product
+
+- **Node core**: this module; everything a home Node needs besides its own device logic (Wi-Fi, Setup mode, Configuration page, FOTA, clock, health, MQTT and Discovery). _Avoid_: platform, framework, zled (zled is one Application).
+- **Application**: firmware that uses the Node core and adds device logic, e.g. zephyr-ha-led (zled) or zephyr-water-meter.
+- **Node**: one physical device running an Application, named by its home-network Node ID (e.g. `iot-14`).
+
+## Identity and settings
+
+- **Device ID**: the chip's Wi-Fi MAC in lowercase hex; names topics, `unique_id`s and the mDNS host.
+- **Host prefix**: the Application's word before the Device ID in the mDNS host and setup AP name (`zled-<id>`).
+- **UID prefix**: the Application's word before the Device ID in Home Assistant `unique_id`s (`wmeter_<id>_…`).
+- **Field descriptor**: one table row declaring a setting: key, type, limits, default, label, tab and flags.
+- **Secret field**: a field whose value never leaves the device (passwords, API token, Wi-Fi credentials).
+- **Stored network**: Wi-Fi credentials saved on the device, used for auto-connect.
+- **Factory reset**: erasing the settings partition with a 10 s BOOT hold; the Node then starts in Setup mode.
+
+## Access
+
+- **Setup mode**: open access point `<host prefix>-<id>` with DHCP and catch-all DNS, so the Configuration page opens as a captive portal; entered when no network is stored.
+- **Configuration page**: the Node's web page (port 80) with every setting, behind the Admin password on the home network.
+- **Admin password**: the Configuration page's password (user `admin`, HTTP Basic).
+- **API token**: the secret for an Application's `/api/*` endpoints, sent as `Authorization: Bearer`; shown once when made.
+
+## Updates
+
+- **FOTA**: firmware update over the network, by HTTP pull or SMP push, into slot 1 followed by an MCUboot swap.
+- **HTTP pull**: the Node downloads the image from its `fw_url` (e.g. served by Home Assistant).
+- **SMP push**: a PC uploads the image over SMP (MCUmgr) on UDP port 1337.
+- **Image confirmation**: marking a new image permanent, done after Wi-Fi and MQTT are up; otherwise the next reboot rolls back.
+- **Downgrade prevention**: MCUboot refuses an image with a lower version than the running one.
+
+## Home Assistant
+
+- **Discovery**: Home Assistant MQTT discovery; retained config messages that create entities.
+- **Entity descriptor**: one table row declaring a Home Assistant entity: component, name, class, unit, state getter, command handler.
+- **Diagnostics**: link and health values (RSSI, IP, uptime, reset cause, versions) shown as HA diagnostic sensors.
