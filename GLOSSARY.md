@@ -12,6 +12,7 @@
 - **Host prefix**: the Application's word before the Device ID in the mDNS host and setup AP name (`zled-<id>`).
 - **UID prefix**: the Application's word before the Device ID in Home Assistant `unique_id`s (`wmeter_<id>_…`).
 - **Field descriptor**: one table row declaring a setting: key, type, limits, default, label, tab and flags.
+- **Field group**: an ordered list of Field descriptors shown as one card on one tab of the Configuration page; core groups come before Application groups.
 - **Secret field**: a field whose value never leaves the device (passwords, API token, Wi-Fi credentials).
 - **Stored network**: Wi-Fi credentials saved on the device, used for auto-connect.
 - **Factory reset**: erasing the settings partition with a 10 s BOOT hold; the Node then starts in Setup mode.

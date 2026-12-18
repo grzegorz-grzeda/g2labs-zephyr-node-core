@@ -2,12 +2,65 @@
 
 menuconfig NODE
 	bool "G2Labs Node core"
+	select SETTINGS
+	imply HWINFO
 	help
 	  The shared core of G2Labs home Nodes on ESP32-C6: Wi-Fi and Setup
 	  mode, Configuration page, FOTA, clock, health, MQTT and Home
 	  Assistant Discovery. Applications enable it in prj.conf.
 
 if NODE
+
+config NODE_HOST_PREFIX
+	string "Host name prefix"
+	default "node"
+	help
+	  mDNS host name and setup AP SSID prefix: <prefix>-<Device ID>.
+	  At most 9 characters (the SSID adds '-' and 6 characters).
+
+config NODE_UID_PREFIX
+	string "Unique ID prefix"
+	default "node"
+	help
+	  Prefix of Home Assistant unique_id values: <prefix>_<Device ID>.
+
+menu "Default configuration (Fields)"
+
+config NODE_MQTT_HOST
+	string "MQTT broker host"
+	default "homeassistant.local"
+
+config NODE_MQTT_PORT
+	int "MQTT broker port"
+	default 1883
+	range 1 65535
+
+config NODE_MQTT_TOPIC_PREFIX
+	string "MQTT topic prefix"
+	default "node"
+
+config NODE_HA_DISCOVERY_PREFIX
+	string "Home Assistant discovery prefix"
+	default "homeassistant"
+
+config NODE_FW_URL
+	string "Firmware image URL"
+	default ""
+
+config NODE_NTP_SERVER
+	string "NTP server"
+	default "pool.ntp.org"
+
+config NODE_TZ
+	string "Time zone (POSIX TZ string)"
+	default "CET-1CEST,M3.5.0,M10.5.0/3"
+
+endmenu
+
+config NODE_SHELL
+	bool "node config shell commands"
+	default y if SHELL
+	depends on SHELL
 
 module = NODE
 module-str = node

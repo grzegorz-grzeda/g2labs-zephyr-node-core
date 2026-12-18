@@ -28,6 +28,14 @@ if(CONFIG_NODE)
 
 	zephyr_include_directories(include)
 	zephyr_library_named(node_core)
-	zephyr_library_sources(src/node_version.c)
+	zephyr_library_sources(
+		src/node_version.c
+		src/node_config.c
+		src/node_id.c
+		src/form.c
+		src/tz.c
+	)
+	zephyr_library_sources_ifdef(CONFIG_NODE_SHELL src/node_shell.c)
+	zephyr_linker_sources(SECTIONS src/node_fields.ld)
 	zephyr_library_compile_definitions(NODE_VERSION_STRING="${NODE_VERSION}")
 endif()

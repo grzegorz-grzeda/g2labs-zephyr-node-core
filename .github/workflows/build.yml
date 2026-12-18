@@ -64,6 +64,11 @@ jobs:
           toolchains: riscv64-zephyr-elf
           ccache-cache-key: unit
 
+      - name: TZ vectors match glibc
+        run: |
+          gcc -O2 -o /tmp/tzv g2labs-zephyr-node-core/tests/unit/tools/tz_vectors.c
+          /tmp/tzv | diff -u g2labs-zephyr-node-core/tests/unit/src/tz_vectors.h -
+
       - name: Twister
         run: west twister -T g2labs-zephyr-node-core/tests -p native_sim/native/64 --inline-logs --enable-ubsan -O twister-out
 

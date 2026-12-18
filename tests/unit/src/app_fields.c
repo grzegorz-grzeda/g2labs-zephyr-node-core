@@ -1,0 +1,89 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+#include <errno.h>
+#include <stdio.h>
+#include <string.h>
+#include <zephyr/init.h>
+#include <zephyr/settings/settings.h>
+#include <node/config.h>
+
+#include "app_fields.h"
+
+struct test_app_cfg test_app;
+struct node_config test_boot_cfg;
+
+/* node_cfg as the module initialises it, before any test (or settings_load()) touches it. */
+static int snapshot(void)
+{
+	test_boot_cfg = node_cfg;
+	return 0;
+}
+SYS_INIT(snapshot, APPLICATION, 0);
+
+static const char *const boot_choices[] = {"off", "on", "last"};
+
+/* zled's led_pin_valid(): GPIO8 (board LED) or GPIO22 (strip connector). */
+static int pin_check(const struct node_field *f, const char *text)
+{
+	(void)f;
+	return (!strcmp(text, "8") || !strcmp(text, "22")) ? 0 : -EINVAL;
+}
+
+void test_app_defaults(void)
+{
+	test_app = (struct test_app_cfg){
+		.max_bri = TEST_MAX_BRI_DEF,
+		.t_offset = TEST_T_OFFSET_DEF,
+		.fx_reverse = false,
+		.led_boot = TEST_LED_BOOT_DEF,
+		.relay1_auto = TEST_RELAY1_AUTO_DEF,
+		.lpr = TEST_LPR_DEF,
+		.led_pin = TEST_LED_PIN_DEF,
+		.i32 = TEST_I32_DEF,
+	};
+}
+
+void test_config_reset(void)
+{
+	char name[24];
+
+	STRUCT_SECTION_FOREACH(node_field_group, g) {
+		for (size_t i = 0; i < g->count; i++) {
+			snprintf(name, sizeof(name), "app/%s", g->fields[i].key);
+			(void)settings_delete(name);
+		}
+	}
+	(void)settings_delete("app/nosuch");
+	(void)settings_delete("node/nosuch");
+	node_cfg = test_boot_cfg;
+	test_app_defaults();
+}
+
+/*
+ * Application groups sort after every core group (node_fg_0_*), then by id: app_g40_extra
+ * comes before app_g50_test. Ids sort as text, so app_g100 would sort before app_g40.
+ */
+NODE_FIELDS_DEFINE(app_g50_test, "Light", NULL,
+		   NODE_FIELD_UINT("max_bri", "Max brightness", test_app.max_bri, 1, 100,
+				   NODE_FF_SMP_WRITABLE),
+		   NODE_FIELD_INT("t_offset", "Temperature offset", test_app.t_offset, -100, 100,
+				  NODE_FF_TENTHS | NODE_FF_SMP_WRITABLE),
+		   NODE_FIELD_BOOL("fx_reverse", "Direction", test_app.fx_reverse, 0),
+		   NODE_FIELD_ENUM("led_boot", "At power-on", test_app.led_boot, boot_choices, 0),
+		   NODE_FIELD_UINT("relay1_auto", "Auto off", test_app.relay1_auto, 0, 86400, 0),
+		   NODE_FIELD_UINT("lpr", "Litres per pulse", test_app.lpr, 1, 10000000,
+				   NODE_FF_LOAD_IGNORE | NODE_FF_REBOOT),
+		   {.key = "led_pin",
+		    .label = "LED pin",
+		    .ptr = &test_app.led_pin,
+		    .size = sizeof(test_app.led_pin),
+		    .type = NODE_FT_UINT,
+		    .min = 0,
+		    .max = 30,
+		    .check = pin_check});
+
+/* Defined after app_g50_test on purpose: the order on the page comes from the id, not the file. */
+NODE_FIELDS_DEFINE(app_g40_extra, "Extra", NULL,
+		   NODE_FIELD_INT("i32", "Signed 32", test_app.i32, -2000000, 2000000, 0));

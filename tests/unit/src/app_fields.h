@@ -1,0 +1,50 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
+ * Application Fields registered by the tests, shaped like zled's and water-meter's
+ * (scout map, settings table): they go through the same "app/" handler as the core Fields.
+ */
+
+#ifndef TEST_APP_FIELDS_H_
+#define TEST_APP_FIELDS_H_
+
+#include <stdbool.h>
+#include <stdint.h>
+#include <node/config.h>
+
+struct test_app_cfg {
+	uint8_t max_bri;     /* UINT 1..100 */
+	int16_t t_offset;    /* INT tenths -100..100 */
+	bool fx_reverse;     /* BOOL */
+	uint8_t led_boot;    /* ENUM off/on/last */
+	uint32_t relay1_auto; /* UINT 0..86400 */
+	uint32_t lpr;        /* UINT 1..10000000, NODE_FF_LOAD_IGNORE */
+	uint8_t led_pin;     /* UINT 0..30 with check: 8 or 22 only */
+	int32_t i32;         /* INT -2000000..2000000, int32 storage (group app_g40_extra) */
+};
+
+extern struct test_app_cfg test_app;
+
+/* node_cfg as it was at boot, before any test touched it. */
+extern struct node_config test_boot_cfg;
+
+/* Puts test_app back to the defaults below. */
+void test_app_defaults(void);
+
+/*
+ * Suite isolation: deletes every stored "app/<key>" of every registered Field (plus the
+ * test-only unknown keys) and puts node_cfg and test_app back to their boot values.
+ */
+void test_config_reset(void);
+
+#define TEST_MAX_BRI_DEF     100
+#define TEST_T_OFFSET_DEF    0
+#define TEST_LED_BOOT_DEF    2 /* "last" */
+#define TEST_RELAY1_AUTO_DEF 0
+#define TEST_LPR_DEF         100000
+#define TEST_LED_PIN_DEF     8
+#define TEST_I32_DEF         0
+
+#endif

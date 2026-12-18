@@ -1,8 +1,17 @@
+common:
+  tags: unit
+  platform_allow:
+    - native_sim
+    - native_sim/native/64
+  integration_platforms:
+    - native_sim/native/64
 tests:
-  node.unit:
-    tags: unit
-    platform_allow:
-      - native_sim
-      - native_sim/native/64
-    integration_platforms:
-      - native_sim/native/64
+  node.unit: {}
+  # zled's Kconfig values: prefixes and topic prefix reach node_host_prefix(),
+  # node_uid_prefix() and the core defaults.
+  node.unit.zled_prefixes:
+    extra_configs:
+      - CONFIG_NODE_HOST_PREFIX="zled"
+      - CONFIG_NODE_UID_PREFIX="zled"
+      - CONFIG_NODE_MQTT_TOPIC_PREFIX="zled"
+      - CONFIG_TEST_EXPECT_ZLED_PREFIXES=y

@@ -20,4 +20,15 @@ if(CMAKE_MATCH_1)
 endif()
 
 target_compile_definitions(app PRIVATE EXPECTED_NODE_VERSION="${expected}")
-target_sources(app PRIVATE src/test_version.c)
+# form.c and tz.c are private to the module (src/); their tests reach the headers there.
+target_include_directories(app PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../src)
+target_sources(app PRIVATE
+	src/test_version.c
+	src/test_form.c
+	src/test_tz.c
+	src/app_fields.c
+	src/test_field.c
+	src/test_config_store.c
+	src/test_config_shell.c
+	src/test_id.c
+)
