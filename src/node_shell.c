@@ -9,6 +9,8 @@
 #include <zephyr/shell/shell.h>
 #include <node/config.h>
 
+#include "node_internal.h"
+
 static void print_field(const struct shell *sh, const struct node_field *f)
 {
 	char buf[NODE_FIELD_STR_MAX];
@@ -74,6 +76,7 @@ static const char *why(int rc)
 static int cmd_set(const struct shell *sh, size_t argc, char **argv)
 {
 	const struct node_field *f = node_field_find(argv[1]);
+	char msg[NODE_CONFIG_ERRMSG_MAX];
 	int rc;
 
 	ARG_UNUSED(argc);
@@ -83,10 +86,12 @@ static int cmd_set(const struct shell *sh, size_t argc, char **argv)
 	}
 	rc = node_config_set(argv[1], argv[2]);
 	if (rc != 0) {
-		shell_error(sh, "%s: %s (%d)", argv[1], why(rc), rc);
+		shell_error(sh, "%s: %s (%d)", argv[1],
+			    node_config_errmsg_buf(f, rc, msg, sizeof(msg)), rc);
 		return rc;
 	}
-	shell_print(sh, "%s saved; takes effect after a restart", argv[1]);
+	shell_print(sh, "%s saved%s", argv[1],
+		    (f->flags & NODE_FF_REBOOT) ? "; takes effect after a restart" : "");
 	return 0;
 }
 

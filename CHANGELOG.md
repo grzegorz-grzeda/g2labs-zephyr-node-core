@@ -19,8 +19,12 @@ All notable changes to this project are documented here. The format follows [Kee
 - FOTA (ISSUE-0005): HTTP pull from the `fw_url` Field (`node_fota_start()`/`node_fota_status()`, `node fota [url]`, `node fota url <url>`, the Firmware tab's "Update now" with the last run's state), SMP over UDP 1337 owned by `CONFIG_NODE_FOTA_SMP` (selects MCUmgr; img and os groups, `os reset` hook, uploads refused while an HTTP pull runs and shown on the Firmware tab), completeness check of a pulled image against Content-Length and the image's own size, image confirmation on Wi-Fi L4 up when `CONFIG_NODE_MQTT` is off (a failed confirm write keeps the revert timer); `CONFIG_NODE_FOTA_HTTP`; zled's `fota_image.c` and `test_fota` moved in.
 - Sysbuild defaults shipped by the module (`zephyr/module.yml` `sysbuild-cmake`/`sysbuild-kconfig`): MCUboot as the default bootloader, ECDSA P-256 as the default signature type and `CONFIG_MCUBOOT_DOWNGRADE_PREVENTION=y` in the MCUboot image (`SB_CONFIG_NODE_MCUBOOT_DEFAULTS`); an Application sets only `SB_CONFIG_BOOT_SIGNATURE_KEY_FILE`. A build signed with one of MCUboot's own keys (SHA-256 match) warns at CMake time and adds `"devkey":true` to the diagnostics (ISSUE-0005).
 - `NODE_WEB_ACTION_DEFINE` handlers may return 303: the browser loads the page again (ISSUE-0005).
+- Settings over SMP (ISSUE-0006): `CONFIG_NODE_SMP_SETTINGS` (default y with `CONFIG_NODE_FOTA_SMP`) enables MCUmgr's settings group with an access hook; only writes of Fields flagged `NODE_FF_SMP_WRITABLE` (never a secret: `NODE_FIELD_SECRET` with the flag fails the build) are allowed, everything else is refused with `MGMT_ERR_EACCESSDENIED`. `node_config_errmsg_buf()` gives the failure message of a Field set for SMP (log) and the shell; the Configuration page uses it only for "value too long" and the time zone, and keeps its own wording otherwise. Raw `CONFIG_MCUMGR_GRP_SETTINGS` without `CONFIG_NODE_SMP_SETTINGS` fails the build. `scripts/smp_setting.py <host> <key> <value>` moved in from zled.
 
 ### Changed
+
+- Settings over SMP apply at once: the hook sets the Field through `node_config_set()` (the Field's own validation, `on_change`), and MCUmgr does no raw `settings_runtime_set()` of its own. zled stored the raw bytes and applied them after a restart; the writable set is now every Field flagged `NODE_FF_SMP_WRITABLE` instead of zled's hard-coded list (ISSUE-0006).
+- Shell `node config set` names the failure like SMP does ("not 1-65535", "not a POSIX TZ string", "required") instead of "out of range"/"invalid value", and says "takes effect after a restart" only for Fields flagged `NODE_FF_REBOOT` (ISSUE-0006).
 
 - `samples/minimal` has no `sysbuild.conf` or `sysbuild/` any more (the module's defaults apply) and gains a `VERSION` file, which HTTP FOTA requires (ISSUE-0005).
 - Signature type defaults to ECDSA P-256 (home-network ADR-0007); zled built RSA-2048. Nodes running zled's RSA MCUboot need a USB MCUboot reflash, or `SB_CONFIG_BOOT_SIGNATURE_TYPE_RSA=y` until then (ISSUE-0005).
@@ -32,5 +36,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - API: error replies are JSON-escaped, only `Bearer` attempts count towards the back-off, and each API route keeps its own request state (ISSUE-0004).
 
 ### Known issues
+
+- Settings over SMP are unauthenticated: a client on the LAN can set `host`/`user` to its own broker and then receives the stored MQTT password (SPEC-0002; ISSUE-0007 decides when MQTT reconnects).
 
 - An empty optional string setting (e.g. `ntp`) reverts to its default after a restart, as in zled (ISSUE-0012).

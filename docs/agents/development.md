@@ -47,6 +47,13 @@ The sample logs `node core <version>` at boot. Check the board first (`esptool -
 - With MCUboot's default (dev) key the CMake step warns and diagnostics carry `"devkey":true`. Release images are built with the release key, never re-signed afterwards (the flag is set at build time).
 - `CONFIG_NODE_FOTA_SMP=n` removes the SMP server; `CONFIG_NODE_FOTA_HTTP=n` the HTTP pull.
 
+## Settings over SMP
+
+`CONFIG_NODE_SMP_SETTINGS` (default y with `CONFIG_NODE_FOTA_SMP`) adds MCUmgr's settings group. Only a write of `app/<key>` of a Field flagged `NODE_FF_SMP_WRITABLE` is allowed; a secret never is (`NODE_FIELD_SECRET` with the flag fails the build, a hand-written descriptor is refused at run time). The value is checked with the Field's own rules, stored and applied at once (`node_config_set()`, `on_change`). Reads, deletes, loads, saves and commits are refused. A refusal is `MGMT_ERR_EACCESSDENIED` (rc 13); the reason ("not writable over SMP", "not 1-65535", ...) is in the Node's log only, as the Zephyr pin cannot send it to the client.
+
+- `scripts/smp_setting.py <host> <key> <value> [--reset]` writes one (needs `pip install smpclient`).
+- On device: `scripts/smp_setting.py <node> port 1884` succeeds and `node config get port` shows 1884 without a restart; a read of `app/port` (smpclient `ReadSetting`) is refused with rc 13.
+
 ## On-device FOTA checks
 
 1. HTTP pull: put the signed image on a web server, set `fw_url` (page or `node fota url <url>`), press "Update now" or run `node fota`; check the version after the restart.

@@ -67,7 +67,7 @@ Non-goals:
 | D12 | Public repo, Apache-2.0. | grill Q12 |
 | D13 | Decisions live in this repo. home-network only records firmware changes in its Node docs and CHANGELOG. | grill Q13 |
 | D14 | FOTA has two paths with one confirmation rule: HTTP pull from `fw_url` and SMP/UDP push (img and os groups, reset hook that tells HA first). The image is confirmed after Wi-Fi and MQTT are up (zled ADR-0004); without MQTT, after the Wi-Fi station's L4 connection. Each path can be turned off in Kconfig. | grill Q14 |
-| D15 | Settings over SMP: write only. The allowlist comes from the `smp_writable` flag in the Field descriptor. A secret field with the flag fails the build (`BUILD_ASSERT`). | grill Q15 |
+| D15 | Settings over SMP: write only. The allowlist comes from the `smp_writable` flag in the Field descriptor. A secret field with the flag fails the build (compile-time check in `NODE_FIELD_SECRET`); a hand-written descriptor with both is refused at run time. | grill Q15 |
 | D16 | SMP stays unauthenticated. Protection comes from signed images, Downgrade prevention and network segmentation. Authentication is SPEC-0002. | grill Q16 |
 | D17 | Milestones: `v0.1.0` zled on the module, `v0.2.0` water-meter on the module, `v1.0.0` after both run stable in production for about 2 weeks. | grill Q17 |
 

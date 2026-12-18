@@ -159,10 +159,29 @@ config NODE_FOTA_SMP
 	select MCUMGR_GRP_IMG_STATUS_HOOKS if NODE_FOTA_HTTP
 	help
 	  Owns SMP: turns on MCUmgr's SMP server over UDP (port 1337) with the
-	  img and os groups (no settings group, ISSUE-0006). `os reset` tells
+	  img and os groups (settings group: NODE_SMP_SETTINGS). `os reset` tells
 	  Home Assistant the Node goes offline first; an upload is refused
 	  while an HTTP pull runs. Unauthenticated (SPEC-0002). The snippet
 	  node-core sets it; =n leaves MCUmgr off.
+
+config NODE_SMP_SETTINGS
+	bool "Settings over SMP: writes of SMP-writable Fields"
+	default y
+	depends on NODE_FOTA_SMP && SETTINGS
+	select SETTINGS_RUNTIME
+	select MCUMGR_GRP_SETTINGS
+	select MCUMGR_GRP_SETTINGS_ACCESS_HOOK
+	help
+	  Turns on MCUmgr's settings group for a Node without USB: only a
+	  write of "app/<key>" of a Field flagged NODE_FF_SMP_WRITABLE (never
+	  a secret) is allowed. The value is checked with the Field's own
+	  rules, stored and applied at once (node_config_set(), on_change).
+	  Reads, deletes, loads, saves and commits are refused, so no stored
+	  secret can be read back over SMP. Unauthenticated, like the rest of
+	  SMP (SPEC-0002): a client on the LAN can point host/user at its own
+	  broker, which then receives the stored MQTT password.
+	  scripts/smp_setting.py writes one. Without it, the module refuses
+	  CONFIG_MCUMGR_GRP_SETTINGS (#error): the raw group has no allowlist.
 
 # Tunables of the SMP server (zled's values), defaults here so they need no line in a .conf.
 # Module Kconfig is read before subsys/, so these defaults come first.

@@ -33,5 +33,7 @@ Golden files: capture the retained Discovery messages of `iot-06` and `iot-14` f
 ## Notes for the agent
 Origin: zled and water-meter `mqtt_ha.c`. Identical blocks are the core. Light, relay and meter entities stay in the Applications.
 
+Reconnect on a `host` change: since ISSUE-0006, `host`/`user`/`port` written over SMP (unauthenticated) or on the page apply at once through `on_change`. If MQTT reconnects on such a change, the stored password goes to the new host without a restart. That is the credential-redirect threat in SPEC-0002. Decide consciously: reconnect only after a restart, or clear/hold the password when `host` changes over SMP.
+
 ## Out of scope
 TLS to the broker (zled ISSUE-0003).

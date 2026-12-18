@@ -25,6 +25,8 @@ struct test_app_cfg {
 	int32_t i32;         /* INT -2000000..2000000, int32 storage (group app_g40_extra) */
 	uint16_t hooked;     /* UINT 0..1000 with on_change (group app_g60_hooks) */
 	char hsecret[16];    /* SECRET with on_change (group app_g60_hooks) */
+	uint16_t smp_hook;   /* UINT 0..1000, SMP_WRITABLE, on_change (group app_g70_smp) */
+	char smpsecret[16];  /* SECRET hand-flagged SMP_WRITABLE (group app_g70_smp) */
 };
 
 extern struct test_app_cfg test_app;
@@ -49,6 +51,7 @@ void test_config_reset(void);
 #define TEST_LED_PIN_DEF     8
 #define TEST_I32_DEF         0
 #define TEST_HOOKED_DEF      7
+#define TEST_SMP_HOOK_DEF    5
 
 /* on_change calls on the app_g60_hooks Fields since test_on_change_reset(). */
 struct test_on_change {
@@ -59,5 +62,13 @@ struct test_on_change {
 };
 extern struct test_on_change test_on_change;
 void test_on_change_reset(void);
+
+/* on_change calls of "smp_hook" (group app_g70_smp) since test_smp_hook_reset(). */
+struct test_smp_hook {
+	int calls;
+	uint16_t seen; /* test_app.smp_hook when the hook ran */
+};
+extern struct test_smp_hook test_smp_hook;
+void test_smp_hook_reset(void);
 
 #endif

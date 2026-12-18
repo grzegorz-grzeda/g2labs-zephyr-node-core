@@ -41,6 +41,7 @@ if(CONFIG_NODE)
 		src/node_reboot.c
 		src/node_html.c
 		src/node_fota_state.c
+		src/node_smp_settings.c
 		src/fota_image.c
 		src/node.c
 	)

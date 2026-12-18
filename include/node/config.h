@@ -78,7 +78,7 @@ struct node_field_group {
 
 /*
  * Largest string Field storage, NUL included: the load path reads a stored value into a buffer
- * of this size (CONFIG_MCUMGR_GRP_SETTINGS_VALUE_LEN is 128 as well).
+ * of this size. Settings over SMP refuse longer values ("value too long").
  */
 #define NODE_FIELD_STR_MAX 128
 
@@ -126,9 +126,11 @@ struct node_field_group {
 	{.key = Z_NODE_KEY(_key), .label = (_label), .ptr = (_buf),                                \
 	 .size = Z_NODE_STR_SIZE(_buf), .type = NODE_FT_STR, .flags = (_flags)}
 
+/* A SECRET is never writable over SMP: NODE_FF_SMP_WRITABLE in _flags fails the build. */
 #define NODE_FIELD_SECRET(_key, _label, _buf, _flags)                                              \
 	{.key = Z_NODE_KEY(_key), .label = (_label), .ptr = (_buf),                                \
-	 .size = Z_NODE_STR_SIZE(_buf), .type = NODE_FT_SECRET, .flags = (_flags)}
+	 .size = Z_NODE_STR_SIZE(_buf), .type = NODE_FT_SECRET,                                    \
+	 .flags = (_flags) + ZERO_OR_COMPILE_ERROR(((_flags) & NODE_FF_SMP_WRITABLE) == 0)}
 
 #define NODE_FIELD_UINT(_key, _label, _var, _min, _max, _flags)                                    \
 	{.key = Z_NODE_KEY(_key), .label = (_label), .ptr = &(_var),                               \

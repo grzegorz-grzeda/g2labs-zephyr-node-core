@@ -13,4 +13,5 @@ target_sources(app PRIVATE
 	src/test_validate.c
 	src/test_access.c
 	src/test_api_feed.c
+	src/test_smp_access.c
 )

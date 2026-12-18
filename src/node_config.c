@@ -612,3 +612,102 @@ Z_NODE_FIELDS_DEFINE(0_, g30_time, "Time", "Clock", NODE_FG_GRID,
 		      .check = tz_check,
 		      .on_change = TZ_ON_CHANGE,
 		      .ui = TZ_UI});
+
+/* --- messages of a failed set (Configuration page, shell, SMP) --- */
+
+void node_tenths_fmt(char *buf, size_t size, int32_t v)
+{
+	uint32_t a = v < 0 ? 0U - (uint32_t)v : (uint32_t)v;
+
+	snprintf(buf, size, "%s%u.%u", v < 0 ? "-" : "", (unsigned int)(a / 10),
+		 (unsigned int)(a % 10));
+}
+
+void node_field_range(const struct node_field *f, char *buf, size_t len)
+{
+	if (f->type == NODE_FT_INT && (f->flags & NODE_FF_TENTHS)) {
+		char lo[16], hi[16];
+
+		node_tenths_fmt(lo, sizeof(lo), f->min);
+		node_tenths_fmt(hi, sizeof(hi), f->max);
+		snprintf(buf, len, "%s to %s", lo, hi);
+	} else if (f->type == NODE_FT_INT) {
+		snprintf(buf, len, "%d to %d", (int)f->min, (int)f->max);
+	} else {
+		snprintf(buf, len, "%u-%u", (unsigned int)f->min, (unsigned int)f->max);
+	}
+}
+
+/* "not a, b or c" of an ENUM's choices, cut to len. */
+static void choices_msg(const struct node_field *f, char *buf, size_t len)
+{
+	size_t n = 0;
+
+	n += snprintf(buf, len, "not ");
+	for (uint8_t i = 0; i < f->n_choices && n < len; i++) {
+		const char *sep = i == 0 ? "" : (i + 1 == f->n_choices ? " or " : ", ");
+
+		n += snprintf(buf + n, len - n, "%s%s", sep, f->choices[i]);
+	}
+}
+
+const char *node_config_errmsg_buf(const struct node_field *f, int rc, char *buf, size_t len)
+{
+	if (f == NULL || rc == -ENOENT) {
+		return "no such key";
+	}
+	if (rc == -E2BIG) {
+		return "value too long";
+	}
+	if (rc != -EINVAL && rc != -ERANGE) {
+		return "storing failed";
+	}
+	switch (f->type) {
+	case NODE_FT_UINT:
+	case NODE_FT_INT:
+		if (len < sizeof("not ")) {
+			return "out of range";
+		}
+		strcpy(buf, "not ");
+		node_field_range(f, buf + 4, len - 4);
+		return buf;
+	case NODE_FT_BOOL:
+		return "not 0 or 1";
+	case NODE_FT_ENUM:
+		if (f->choices == NULL || f->n_choices == 0 || len == 0) {
+			return "invalid";
+		}
+		choices_msg(f, buf, len);
+		return buf;
+	case NODE_FT_STR:
+	case NODE_FT_SECRET:
+		/*
+		 * -EINVAL of a string: its check(), else REQUIRED empty, else too short. The text
+		 * is not known here, so a check() failure wins over REQUIRED (an empty tz is "not
+		 * a POSIX TZ string").
+		 */
+		if (f->check == tz_check) {
+			return "not a POSIX TZ string";
+		}
+		if (f->check != NULL) {
+			return "invalid";
+		}
+		if (f->min > 0 && len > 0) {
+			snprintf(buf, len, "at least %d characters", (int)f->min);
+			return buf;
+		}
+		return "required";
+	default:
+		return "invalid";
+	}
+}
+
+#if defined(CONFIG_ZTEST)
+/* Test seam only: one static buffer, not for concurrent callers (node_internal.h). */
+const char *node_config_errmsg(const struct node_field *f, int rc)
+{
+	static char buf[NODE_CONFIG_ERRMSG_MAX];
+
+	return node_config_errmsg_buf(f, rc, buf, sizeof(buf));
+}
+#endif

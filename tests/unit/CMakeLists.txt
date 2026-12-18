@@ -38,4 +38,5 @@ target_sources(app PRIVATE
 	src/test_reboot.c
 	src/test_fota.c
 	src/test_fota_state.c
+	src/test_smp_settings.c
 )

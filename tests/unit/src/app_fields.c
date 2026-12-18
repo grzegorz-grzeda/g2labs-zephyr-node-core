@@ -43,6 +43,7 @@ void test_app_defaults(void)
 		.led_pin = TEST_LED_PIN_DEF,
 		.i32 = TEST_I32_DEF,
 		.hooked = TEST_HOOKED_DEF,
+		.smp_hook = TEST_SMP_HOOK_DEF,
 	};
 }
 
@@ -139,3 +140,39 @@ NODE_FIELDS_DEFINE(app_g60_hooks, "Hooks", NULL,
 		    .size = sizeof(test_app.hsecret),
 		    .type = NODE_FT_SECRET,
 		    .on_change = on_change});
+
+struct test_smp_hook test_smp_hook;
+
+void test_smp_hook_reset(void)
+{
+	memset(&test_smp_hook, 0, sizeof(test_smp_hook));
+}
+
+static void smp_hook_changed(const struct node_field *f)
+{
+	ARG_UNUSED(f);
+	test_smp_hook.calls++;
+	test_smp_hook.seen = test_app.smp_hook;
+}
+
+/*
+ * Settings over SMP (ISSUE-0006). "smpsecret" is written by hand: NODE_FIELD_SECRET refuses
+ * NODE_FF_SMP_WRITABLE at build time, so only a hand-written descriptor can carry both; the
+ * SMP hook must refuse it at run time.
+ */
+NODE_FIELDS_DEFINE(app_g70_smp, "Smp", NULL,
+		   {.key = "smp_hook",
+		    .label = "SMP hooked",
+		    .ptr = &test_app.smp_hook,
+		    .size = sizeof(test_app.smp_hook),
+		    .type = NODE_FT_UINT,
+		    .flags = NODE_FF_SMP_WRITABLE,
+		    .min = 0,
+		    .max = 1000,
+		    .on_change = smp_hook_changed},
+		   {.key = "smpsecret",
+		    .label = "SMP secret",
+		    .ptr = test_app.smpsecret,
+		    .size = sizeof(test_app.smpsecret),
+		    .type = NODE_FT_SECRET,
+		    .flags = NODE_FF_SMP_WRITABLE});

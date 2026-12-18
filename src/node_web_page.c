@@ -92,13 +92,12 @@ static int tz_from_form(const struct node_field *f, const char *form, char *cano
 {
 	struct tz z;
 
-	ARG_UNUSED(f);
 	if (tz_parse(form, &z) != 0) {
-		*err = "not a POSIX TZ string";
+		*err = node_config_errmsg_buf(f, -EINVAL, NULL, 0);
 		return -EINVAL;
 	}
 	if (strlen(form) >= len) {
-		*err = "value too long";
+		*err = node_config_errmsg_buf(f, -E2BIG, NULL, 0);
 		return -EINVAL;
 	}
 	strcpy(canon, form);
@@ -144,14 +143,6 @@ static bool is_secret_set(const struct node_field *f)
 }
 
 /* ---- tenths ("-1.5" <-> -15, zled tenths.c) ---- */
-
-static void tenths_fmt(char *buf, size_t size, int32_t v)
-{
-	uint32_t a = v < 0 ? 0U - (uint32_t)v : (uint32_t)v;
-
-	snprintf(buf, size, "%s%u.%u", v < 0 ? "-" : "", (unsigned int)(a / 10),
-		 (unsigned int)(a % 10));
-}
 
 static int tenths_parse(const char *s, int32_t min, int32_t max, int32_t *out)
 {
@@ -261,9 +252,9 @@ static void render_number(const struct node_field *f, struct node_html *out)
 	if (f->type == NODE_FT_INT && (f->flags & NODE_FF_TENTHS)) {
 		char val[16], lo[16], hi[16];
 
-		tenths_fmt(val, sizeof(val), (int32_t)v);
-		tenths_fmt(lo, sizeof(lo), f->min);
-		tenths_fmt(hi, sizeof(hi), f->max);
+		node_tenths_fmt(val, sizeof(val), (int32_t)v);
+		node_tenths_fmt(lo, sizeof(lo), f->min);
+		node_tenths_fmt(hi, sizeof(hi), f->max);
 		node_html_printf(out,
 				 "<label>%s<input type=number name=%s value=%s min=%s max=%s "
 				 "step=0.1 required>",
@@ -796,22 +787,6 @@ static bool int_ok(const char *s, int32_t min, int32_t max)
 	return v >= min && v <= max;
 }
 
-/* The range message of a number Field ("1-65535", "-10.0 to 10.0"). */
-static void range_msg(const struct node_field *f, char *err, size_t elen)
-{
-	if (f->type == NODE_FT_INT && (f->flags & NODE_FF_TENTHS)) {
-		char lo[16], hi[16];
-
-		tenths_fmt(lo, sizeof(lo), f->min);
-		tenths_fmt(hi, sizeof(hi), f->max);
-		snprintf(err, elen, "%s to %s", lo, hi);
-	} else if (f->type == NODE_FT_INT) {
-		snprintf(err, elen, "%d to %d", (int)f->min, (int)f->max);
-	} else {
-		snprintf(err, elen, "%u-%u", (unsigned int)f->min, (unsigned int)f->max);
-	}
-}
-
 /*
  * Checks the form value v of Field f and makes its canonical stored text into canon (a kept
  * secret: ""). 0, or -EINVAL with the user message in err. Stores nothing.
@@ -845,7 +820,7 @@ static int field_canon(const struct node_field *f, const char *v, char *canon, s
 				e = "required";
 			}
 		} else if (n > (size_t)(f->size - 1)) {
-			e = "value too long";
+			e = node_config_errmsg_buf(f, -E2BIG, NULL, 0);
 		} else if (*v && n < (size_t)MAX(f->min, 0)) {
 			snprintf(err, elen, "at least %d characters", (int)f->min);
 			return -EINVAL;
@@ -866,20 +841,20 @@ static int field_canon(const struct node_field *f, const char *v, char *canon, s
 		int32_t t;
 
 		if (tenths_parse(v, f->min, f->max, &t) != 0) {
-			range_msg(f, err, elen);
+			node_field_range(f, err, elen);
 			return -EINVAL;
 		}
 		snprintf(canon, clen, "%d", (int)t);
 	} else if (number) {
 		if (f->type == NODE_FT_UINT ? !form_num_ok(v, f->min, f->max)
 					    : !int_ok(v, f->min, f->max)) {
-			range_msg(f, err, elen);
+			node_field_range(f, err, elen);
 			return -EINVAL;
 		}
 		snprintf(canon, clen, "%s", v);
 	} else {
 		if (strlen(v) >= clen) {
-			e = "value too long";
+			e = node_config_errmsg_buf(f, -E2BIG, NULL, 0);
 			goto bad;
 		}
 		strcpy(canon, v);
@@ -901,7 +876,7 @@ static int field_canon(const struct node_field *f, const char *v, char *canon, s
 	if (rc != 0) {
 		if (number && !(f->ui && f->ui->from_form)) {
 			zeroize(canon, clen);
-			range_msg(f, err, elen);
+			node_field_range(f, err, elen);
 			return -EINVAL;
 		}
 		e = "invalid";

@@ -51,6 +51,23 @@ extern const struct node_field_ui node_web_tz_ui;
  * -EINVAL not a SECRET, -ENOSPC buf too small (buf ""). The caller zeroizes buf after use.
  */
 int node_config_secret_copy(const char *key, char *buf, size_t len);
+/*
+ * User message for a failed node_config_set() of Field f with result rc (SMP log, shell):
+ * e.g. "not 1-65535", "not a POSIX TZ string", "value too long", "required". Returns buf when
+ * the message has numbers or choices in it (cut to len), else a constant string. The
+ * Configuration page uses it only for "value too long" and the time zone; its other wording is
+ * its own (tests/web).
+ */
+#define NODE_CONFIG_ERRMSG_MAX 64
+const char *node_config_errmsg_buf(const struct node_field *f, int rc, char *buf, size_t len);
+#if defined(CONFIG_ZTEST)
+/* node_config_errmsg_buf() into one static buffer: unit tests only, not thread-safe. */
+const char *node_config_errmsg(const struct node_field *f, int rc);
+#endif
+/* The range of a number Field as the page and the messages name it: "1-65535", "-10.0 to 10.0". */
+void node_field_range(const struct node_field *f, char *buf, size_t len);
+/* Tenths as text with one decimal digit: -105 -> "-10.5". */
+void node_tenths_fmt(char *buf, size_t size, int32_t v);
 int node_web_start(void);
 void node_wifi_start(void);
 int node_provision_start(void);
