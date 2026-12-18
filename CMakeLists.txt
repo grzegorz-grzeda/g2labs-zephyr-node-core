@@ -39,8 +39,10 @@ if(CONFIG_NODE)
 		src/node_wifi_step.c
 		src/node_button_classify.c
 		src/node_reboot.c
+		src/node_html.c
 		src/node.c
 	)
+	zephyr_library_sources_ifdef(CONFIG_NODE_WEB_PAGE src/node_web_page.c)
 	zephyr_library_sources_ifdef(CONFIG_NODE_WIFI src/node_wifi.c src/node_provision.c)
 	zephyr_library_sources_ifdef(CONFIG_NODE_BUTTON src/node_button.c)
 	zephyr_library_sources_ifdef(CONFIG_NODE_CLOCK src/node_clock.c)
@@ -48,5 +50,12 @@ if(CONFIG_NODE)
 	zephyr_library_sources_ifdef(CONFIG_NODE_DIAG src/node_diag.c)
 	zephyr_library_sources_ifdef(CONFIG_NODE_SHELL src/node_shell.c)
 	zephyr_linker_sources(SECTIONS src/node_fields.ld)
+	if(CONFIG_NODE_WEB)
+		zephyr_library_sources(src/node_web.c)
+		# The HTTP service's resources live in an iterable section named after it.
+		zephyr_linker_sources(SECTIONS src/node_http.ld)
+		zephyr_linker_section(NAME http_resource_desc_node_http
+			KVMA RAM_REGION GROUP RODATA_REGION)
+	endif()
 	zephyr_library_compile_definitions(NODE_VERSION_STRING="${NODE_VERSION}")
 endif()

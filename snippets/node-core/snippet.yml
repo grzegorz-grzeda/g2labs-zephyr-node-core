@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 name: node-core
-description: Zephyr configuration the G2Labs Node core needs (Wi-Fi, Setup mode, names, clock, health, shell).
+description: Zephyr configuration the G2Labs Node core needs (Wi-Fi, Setup mode, names, clock, health, Configuration page, shell).
 append:
   EXTRA_CONF_FILE: node-core.conf
 boards:

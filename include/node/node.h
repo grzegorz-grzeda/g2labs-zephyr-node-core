@@ -21,7 +21,7 @@ extern "C" {
 /* Device ID, settings (subsystem + load), diagnostics, health. Application inits run after. */
 int node_init(void);
 
-/* Clock, button, Wi-Fi (later: web, MQTT). */
+/* Clock, button, Wi-Fi, Configuration page (later: MQTT). */
 int node_start(void);
 
 /* node_reboot_prepare_ex(why, true), flush the log, cold reboot. */

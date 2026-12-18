@@ -62,7 +62,7 @@ Non-goals:
 | D7 | Wire compatibility: settings keys, MQTT topics, `unique_id`s and the mDNS name stay as they are. Existing module fields keep their `app/` keys. New module fields use `node/`. | grill Q7, ADR-0003 |
 | D8 | SemVer. `v0.x` may break the API. The module version shows in diagnostics and as an attribute of the Firmware entity. | grill Q8 |
 | D9 | Home Assistant entities are declared as Entity descriptors. Raw Discovery JSON is the escape hatch (e.g. zled's light with effects). | grill Q9, ADR-0002 |
-| D10 | The module ships default `sysbuild.conf`, MCUboot config and the ESP32-C6 partition overlay. The Application sets the signing key path, one key per product (home-network ADR-0007). The module holds no keys. | grill Q10 |
+| D10 | The module ships default `sysbuild.conf`, and MCUboot config; the board's default partitions are used (zled has no partition overlay). The Application sets the signing key path, one key per product (home-network ADR-0007). The module holds no keys. | grill Q10 |
 | D11 | Unit tests on `native_sim` with twister, plus `samples/minimal` built for `esp32c6_devkitc` in CI. Applications keep their own CI. | grill Q11 |
 | D12 | Public repo, Apache-2.0. | grill Q12 |
 | D13 | Decisions live in this repo. home-network only records firmware changes in its Node docs and CHANGELOG. | grill Q13 |
@@ -77,7 +77,7 @@ Functional:
 - R1 Wi-Fi: Stored network auto-connect with retry. Setup mode (open AP `<host prefix>-<last 6 Device ID chars>`, DHCP, catch-all DNS, captive portal) when no network is stored.
 - R2 Identity: the Device ID is the lowercase hex Wi-Fi MAC. The mDNS host is `<host prefix>-<Device ID>.local`, with the prefix from the Application (`zled` for zled).
 - R3 Settings: Field descriptors give the key, type (string, secret, number, bool, tenths, enum), limits, Kconfig default, label, tab and flags (`smp_writable`, `secret`, `reboot_required`). Load, clamp, save and shell `node config get/set` come from the table.
-- R4 Configuration page: admin password (HTTP Basic), CSRF token, same-origin check, failed-login back-off, open only on the setup AP until a password is set. Core tabs: Status, Wi-Fi, MQTT, Firmware, Time. Application tabs are rendered from its Field descriptors, plus optional callbacks.
+- R4 Configuration page: admin password (HTTP Basic), CSRF token, same-origin check, failed-login back-off, open without a password only to setup-AP clients while no admin password is set. Core tabs: Status, Wi-Fi, MQTT, Time, Firmware, Access. Application tabs are rendered from its Field descriptors, plus optional callbacks.
 - R5 HTTP API token: generate, show once and revoke. Applications register their own `/api/...` handlers behind the token check.
 - R6 FOTA: per D14. HTTP pull from `fw_url`, triggered from the page or the HA update entity. SMP/UDP img and os groups, port 1337. Health-gated Image confirmation.
 - R7 SMP settings group: per D15. Reads, deletes, loads, saves and commits are refused.
@@ -102,7 +102,7 @@ Compliance (CRA):
 
 - `west.yml` in each Application: `g2labs-zephyr-node-core` at a tag `vX.Y.Z`.
 - Kconfig: `CONFIG_NODE_HOST_PREFIX`, `CONFIG_NODE_UID_PREFIX`, `CONFIG_NODE_FOTA_HTTP`, `CONFIG_NODE_FOTA_SMP`, `CONFIG_NODE_SMP_SETTINGS`, `CONFIG_NODE_MQTT`, plus defaults moved from the Applications.
-- C API: `NODE_FIELD(...)` / `NODE_FIELDS_DEFINE(...)`, `NODE_ENTITY(...)`, `node_init()`, `node_start()`, `node_config_set()`, `node_mqtt_publish()`, `node_web_register_tab()`, `node_api_register()`, `node_device_id()`. Exact signatures are fixed in ISSUE-0003, ISSUE-0004 and ISSUE-0007.
+- C API: `NODE_FIELD(...)` / `NODE_FIELDS_DEFINE(...)`, `NODE_ENTITY(...)`, `node_init()`, `node_start()`, `node_config_set()`, `node_mqtt_publish()`, `NODE_FIELDS_DEFINE_EX(...)`, `NODE_API_DEFINE(...)`, `NODE_WEB_ACTION_DEFINE(...)`, `node_app_web_status()`, `node_device_id()`. Exact signatures are fixed in ISSUE-0003, ISSUE-0004 and ISSUE-0007.
 - Wire contracts kept per ADR-0003: settings subtree `app/`, MQTT topics under `topic_prefix`, `unique_id` `<uid prefix>_<Device ID>_<suffix>`, mDNS host, SMP port 1337, HTTP routes `/`, `/save`, `/api/*`.
 - Versioning: SemVer. API breaks bump MINOR while in `v0.x` and MAJOR from `v1.0.0`. A wire-contract break is always MAJOR and needs an ADR.
 

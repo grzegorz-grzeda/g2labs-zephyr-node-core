@@ -392,6 +392,32 @@ int node_config_get(const char *key, char *buf, size_t len)
 	return rc;
 }
 
+int node_config_secret_copy(const char *key, char *buf, size_t len)
+{
+	const struct node_field *f = node_field_find(key);
+	size_t n;
+	int rc;
+
+	if (f == NULL) {
+		return -ENOENT;
+	}
+	if (f->type != NODE_FT_SECRET || len == 0) {
+		return -EINVAL;
+	}
+	k_mutex_lock(&cfg_lock, K_FOREVER);
+	n = bounded_len(f->ptr, f->size);
+	if (n >= len) {
+		buf[0] = '\0';
+		rc = -ENOSPC;
+	} else {
+		memcpy(buf, f->ptr, n);
+		buf[n] = '\0';
+		rc = (int)n;
+	}
+	k_mutex_unlock(&cfg_lock);
+	return rc;
+}
+
 bool node_config_is_set(const char *key)
 {
 	const struct node_field *f = node_field_find(key);
@@ -523,6 +549,13 @@ BUILD_ASSERT(sizeof(CONFIG_NODE_TZ) <= sizeof(node_cfg.tz), "NODE_TZ too long");
 #define NTP_ON_CHANGE NULL
 #endif
 
+/* The page's time zone presets (node_web_page.c). */
+#if defined(CONFIG_NODE_WEB_PAGE)
+#define TZ_UI (&node_web_tz_ui)
+#else
+#define TZ_UI NULL
+#endif
+
 static int tz_check(const struct node_field *f, const char *text)
 {
 	struct tz z;
@@ -532,14 +565,14 @@ static int tz_check(const struct node_field *f, const char *text)
 }
 
 /* Core groups: ranked before every Application group, in the order of the page. */
-Z_NODE_FIELDS_DEFINE(0_, g10_mqtt, "MQTT", "MQTT broker",
+Z_NODE_FIELDS_DEFINE(0_, g10_mqtt, "MQTT", "MQTT broker", NODE_FG_GRID,
 		     NODE_FIELD_STR("host", "Host", node_cfg.host,
 				    NODE_FF_REQUIRED | NODE_FF_SMP_WRITABLE),
 		     NODE_FIELD_UINT("port", "Port", node_cfg.port, 1, 65535, NODE_FF_SMP_WRITABLE),
 		     NODE_FIELD_STR("user", "User", node_cfg.user, NODE_FF_SMP_WRITABLE),
-		     NODE_FIELD_SECRET("pass", "Password", node_cfg.pass, 0));
+		     NODE_FIELD_SECRET("pass", "Password", node_cfg.pass, NODE_FF_KEEP_EMPTY));
 
-Z_NODE_FIELDS_DEFINE(0_, g11_topics, "MQTT", "Topics",
+Z_NODE_FIELDS_DEFINE(0_, g11_topics, "MQTT", "Topics", 0,
 		     {.key = "prefix",
 		      .label = "Topic prefix",
 		      .hint = "The device ID is appended: prefix/<id>/…",
@@ -550,7 +583,7 @@ Z_NODE_FIELDS_DEFINE(0_, g11_topics, "MQTT", "Topics",
 		     NODE_FIELD_STR("discovery", "Home Assistant discovery prefix",
 				    node_cfg.discovery, NODE_FF_REQUIRED | NODE_FF_SMP_WRITABLE));
 
-Z_NODE_FIELDS_DEFINE(0_, g20_firmware, "Firmware", "Firmware update",
+Z_NODE_FIELDS_DEFINE(0_, g20_firmware, "Firmware", "Firmware update", 0,
 		     {.key = "fw_url",
 		      .label = "Image URL",
 		      .hint = "Plain http://, e.g. Home Assistant's /local/. Used by Install in "
@@ -560,7 +593,7 @@ Z_NODE_FIELDS_DEFINE(0_, g20_firmware, "Firmware", "Firmware update",
 		      .type = NODE_FT_STR,
 		      .flags = NODE_FF_SMP_WRITABLE});
 
-Z_NODE_FIELDS_DEFINE(0_, g30_time, "Time", "Clock",
+Z_NODE_FIELDS_DEFINE(0_, g30_time, "Time", "Clock", NODE_FG_GRID,
 		     {.key = "ntp",
 		      .label = "NTP server",
 		      .hint = "Asked when the router offers none by DHCP. Empty: the router's only.",
@@ -577,4 +610,5 @@ Z_NODE_FIELDS_DEFINE(0_, g30_time, "Time", "Clock",
 		      .type = NODE_FT_STR,
 		      .flags = NODE_FF_REQUIRED | NODE_FF_SMP_WRITABLE,
 		      .check = tz_check,
-		      .on_change = TZ_ON_CHANGE});
+		      .on_change = TZ_ON_CHANGE,
+		      .ui = TZ_UI});

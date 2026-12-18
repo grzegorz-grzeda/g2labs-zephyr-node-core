@@ -15,11 +15,16 @@ All notable changes to this project are documented here. The format follows [Kee
 - Field `on_change` hook, called after a successful `node_config_set()`/`node_config_clear()` (never on load); `tz` applies the new zone at once, `ntp` triggers a sync (ISSUE-0003).
 - Factory reset skips `node_app_pre_reboot()` (`node_reboot_prepare_ex()`): the Application must not write settings back into the erased partition (ISSUE-0003).
 
+- Configuration page (ISSUE-0004): the module owns the HTTP service with `/`, `/save`, `/alive`; tabs Status, Wi-Fi, MQTT, Application tabs, Time, Firmware, Access rendered from Field descriptors (zled markup); Basic admin auth with back-off, CSRF and same-origin checks; API token (make, show once, revoke); `NODE_API_DEFINE`, `NODE_WEB_ACTION_DEFINE`, `NODE_FIELDS_DEFINE_EX` (grid cards), `node_app_web_status()`; `node web` shell; `scripts/web_form.py` (also handles `<option value=...>`).
+
 ### Changed
 
 - Shell: zled's `clock` and `diag` commands are now `node clock ...` and `node diag ...` (ISSUE-0003).
 - Diagnostics JSON escapes string values (quote, backslash, control characters); zled printed the SSID raw (ISSUE-0003).
 - Loading stored settings is stricter than in zled: malformed numbers, a minus sign on unsigned fields, an embedded NUL or an invalid time zone keep the default instead of being half-parsed; out-of-range numbers are clamped (ISSUE-0002).
+
+- Setup mode: once an admin password is set, setup-AP clients must log in too (zled left the page open on the AP); a client counts as on the setup AP only when it talks to 192.168.4.1 (ISSUE-0004).
+- API: error replies are JSON-escaped, only `Bearer` attempts count towards the back-off, and each API route keeps its own request state (ISSUE-0004).
 
 ### Known issues
 

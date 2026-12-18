@@ -35,6 +35,10 @@ enum node_field_type {
 #define NODE_FF_REBOOT       BIT(2) /* takes effect after a restart */
 #define NODE_FF_TENTHS       BIT(3) /* INT shown with one decimal digit; stored raw */
 #define NODE_FF_LOAD_IGNORE  BIT(4) /* on load, out of range keeps the default (no clamp) */
+#define NODE_FF_NO_FORM      BIT(5) /* not rendered, validated or saved by the Configuration page */
+#define NODE_FF_KEEP_EMPTY   BIT(6) /* SECRET: an empty form value keeps the stored one */
+
+struct node_field_ui; /* <node/web.h> */
 
 struct node_field {
 	const char *key;   /* settings key under "app/", at most NODE_FIELD_KEY_MAX chars */
@@ -52,16 +56,24 @@ struct node_field {
 	/*
 	 * Optional: called once after a successful node_config_set()/node_config_clear() of this
 	 * Field (value in RAM and in flash), outside the config lock, in the setter's thread. Never on
-	 * load or failure. A hook must not set its own Field.
+	 * load or failure. A hook must not set its own Field. The setter may be the HTTP server
+	 * thread (Configuration page save, stack CONFIG_HTTP_SERVER_STACK_SIZE: 4096 in the
+	 * snippet), the shell or SMP: keep hooks short and light on stack.
 	 */
 	void (*on_change)(const struct node_field *f);
+	/* Optional Configuration page rendering and form conversion (<node/web.h>). */
+	const struct node_field_ui *ui;
 };
 
+#define NODE_FG_GRID BIT(0) /* the card lays its Fields out in two columns */
+
 struct node_field_group {
-	const char *tab;   /* "MQTT", "Firmware", "Time" or an Application tab */
+	/* "MQTT", "Firmware", "Time", "Access" or an Application tab; NULL: not on the page */
+	const char *tab;
 	const char *title; /* card title, may be NULL */
 	const struct node_field *fields;
 	size_t count;
+	uint8_t flags; /* NODE_FG_* */
 };
 
 /*
@@ -141,8 +153,11 @@ struct node_field_group {
 	 .flags = (_flags), .min = 0, .max = ARRAY_SIZE(_choices) - 1, .choices = (_choices),      \
 	 .n_choices = ARRAY_SIZE(_choices)}
 
-/* Defines a group; `_rank` 0 = core, 1 = Application (internal, see NODE_FIELDS_DEFINE). */
-#define Z_NODE_FIELDS_DEFINE(_rank, _id, _tab, _title, ...)                                       \
+/*
+ * Defines a group; `_rank` 0 = core, 1 = Application, 2 = core after the Application groups
+ * (internal, see NODE_FIELDS_DEFINE). `_flags`: NODE_FG_*.
+ */
+#define Z_NODE_FIELDS_DEFINE(_rank, _id, _tab, _title, _flags, ...)                                \
 	static const struct node_field _CONCAT(_id, _fields)[] = {__VA_ARGS__};                    \
 	const STRUCT_SECTION_ITERABLE(node_field_group,                                            \
 				      _CONCAT(_CONCAT(node_fg_, _rank), _id)) = {                  \
@@ -150,15 +165,20 @@ struct node_field_group {
 		.title = (_title),                                                                 \
 		.fields = _CONCAT(_id, _fields),                                                   \
 		.count = ARRAY_SIZE(_CONCAT(_id, _fields)),                                        \
+		.flags = (_flags),                                                                 \
 	}
 
 /*
  * Registers an Application group of Fields (one card in the UI). The linker sorts groups by
- * name: all core groups come first, then Application groups ordered by `_id`
+ * name: the core groups come first (the core Access group last), Application groups by `_id`
  * (app_g50_light before app_g60_relays, ...). Keys must be unique across all groups.
  */
 #define NODE_FIELDS_DEFINE(_id, _tab, _title, ...)                                                 \
-	Z_NODE_FIELDS_DEFINE(1_, _id, _tab, _title, __VA_ARGS__)
+	Z_NODE_FIELDS_DEFINE(1_, _id, _tab, _title, 0, __VA_ARGS__)
+
+/* NODE_FIELDS_DEFINE with group flags (NODE_FG_GRID: two-column card). */
+#define NODE_FIELDS_DEFINE_EX(_id, _tab, _title, _flags, ...)                                      \
+	Z_NODE_FIELDS_DEFINE(1_, _id, _tab, _title, _flags, __VA_ARGS__)
 
 /* Core Fields (defaults from Kconfig, menu NODE). */
 struct node_config {

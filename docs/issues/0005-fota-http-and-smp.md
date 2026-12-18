@@ -22,7 +22,7 @@ Delivers both FOTA paths and the build defaults for MCUboot, as part of SPEC-000
 - [ ] SMP over UDP port 1337: img and os groups. `os reset` tells HA it is going offline first (hook to ISSUE-0007, a no-op without MQTT).
 - [ ] Image confirmation after Wi-Fi and MQTT are up. Without `CONFIG_NODE_MQTT`, after Wi-Fi only.
 - [ ] `CONFIG_NODE_FOTA_HTTP` and `CONFIG_NODE_FOTA_SMP` each turn off their path.
-- [ ] Module ships `sysbuild.conf`, MCUboot config (swap with offset, `NO_DOWNGRADE`), ESP32-C6 partition overlay and `sections-rom.ld`. The Application sets only the key path. No key in the repo. A dev-key build is flagged in diagnostics.
+- [ ] Module ships `sysbuild.conf`, MCUboot config (`DOWNGRADE_PREVENTION`); board default partitions (no overlay, as zled). The Application sets only the key path. No key in the repo. A dev-key build is flagged in diagnostics.
 - [ ] `fota.c`, `fota_image.c` and `test_fota` moved in.
 
 ## Test plan

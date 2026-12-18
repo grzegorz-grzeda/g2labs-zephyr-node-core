@@ -31,7 +31,7 @@ The Node core is a Zephyr module that turns an ESP32-C6 board into a managed hom
 
 ## Seams
 
-- Application to core: `NODE_FIELDS_DEFINE`, `NODE_ENTITY`, `node_web_register_tab`, `node_api_register` and a short-press callback. Nothing else of the Application is visible to the core.
+- Application to core: `NODE_FIELDS_DEFINE`, `NODE_ENTITY`, `NODE_FIELDS_DEFINE_EX`, `NODE_API_DEFINE`, `NODE_WEB_ACTION_DEFINE` and the weak `node_app_*` hooks (pre-reboot, button, diagnostics extra, Status-tab HTML). Nothing else of the Application is visible to the core.
 - Core to Application: entity state getters and command handlers, field change notifications.
 - Test seams: settings and form logic, Discovery JSON generation and FOTA image checks are pure functions tested on `native_sim`.
 

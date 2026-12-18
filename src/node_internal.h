@@ -35,6 +35,16 @@ struct node_field;
 void node_clock_tz_changed(const struct node_field *f);
 void node_clock_ntp_changed(const struct node_field *f);
 int node_button_init(void);
+/* Configuration page (node_web_page.c, node_web.c): the tz Field's page UI. */
+struct node_field_ui;
+extern const struct node_field_ui node_web_tz_ui;
+/*
+ * Copies a SECRET Field's value into buf under the config lock (the HTTP server reads the admin
+ * password and the API token while a save may write them). Length, -ENOENT unknown key,
+ * -EINVAL not a SECRET, -ENOSPC buf too small (buf ""). The caller zeroizes buf after use.
+ */
+int node_config_secret_copy(const char *key, char *buf, size_t len);
+int node_web_start(void);
 void node_wifi_start(void);
 int node_provision_start(void);
 bool node_provision_active(void);
