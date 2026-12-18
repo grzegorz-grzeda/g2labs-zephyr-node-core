@@ -2,7 +2,7 @@
 id: SPEC-0001
 type: spec
 title: Extract the shared node core from zled into a Zephyr module
-status: ready
+status: in-progress
 group: core
 labels: [zephyr, esp32c6, wifi, web, fota, mqtt, home-assistant]
 related: [ADR-0001, ADR-0002, ADR-0003, arch/overview, SPEC-0002]

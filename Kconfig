@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig NODE
+	bool "G2Labs Node core"
+	help
+	  The shared core of G2Labs home Nodes on ESP32-C6: Wi-Fi and Setup
+	  mode, Configuration page, FOTA, clock, health, MQTT and Home
+	  Assistant Discovery. Applications enable it in prj.conf.
+
+if NODE
+
+module = NODE
+module-str = node
+source "subsys/logging/Kconfig.template.log_config"
+
+endif # NODE

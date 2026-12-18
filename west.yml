@@ -1,0 +1,25 @@
+# West manifest for building this module on its own (CI, fresh checkouts):
+#   west init -l g2labs-zephyr-node-core && west update && west blobs fetch hal_espressif
+# Zephyr is pinned to the commit the Applications are developed and tested against.
+# As the manifest repo with zephyr/module.yml, this module is picked up by every build in
+# that workspace. Applications list it as a project pinned to a tag instead.
+manifest:
+  self:
+    path: g2labs-zephyr-node-core
+
+  remotes:
+    - name: zephyrproject-rtos
+      url-base: https://github.com/zephyrproject-rtos
+
+  projects:
+    - name: zephyr
+      remote: zephyrproject-rtos
+      revision: decee24b4fbc5aa221194cde98bb183639840de8 # v4.5.0-1406
+      import:
+        name-allowlist:
+          - hal_espressif
+          - mbedtls
+          - mcuboot
+          - picolibc
+          - tf-psa-crypto
+          - zcbor

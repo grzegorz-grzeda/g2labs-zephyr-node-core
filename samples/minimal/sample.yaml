@@ -1,0 +1,13 @@
+sample:
+  name: Node core minimal
+  description: Smallest Application on the Node core, MCUboot via sysbuild
+common:
+  sysbuild: true
+  build_only: true
+  tags: sample
+tests:
+  node.sample.minimal:
+    platform_allow:
+      - esp32c6_devkitc/esp32c6/hpcore
+    integration_platforms:
+      - esp32c6_devkitc/esp32c6/hpcore

@@ -1,0 +1,4 @@
+name: g2labs-zephyr-node-core
+build:
+  cmake: .
+  kconfig: Kconfig
