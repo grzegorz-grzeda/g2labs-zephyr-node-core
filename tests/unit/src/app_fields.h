@@ -23,6 +23,8 @@ struct test_app_cfg {
 	uint32_t lpr;        /* UINT 1..10000000, NODE_FF_LOAD_IGNORE */
 	uint8_t led_pin;     /* UINT 0..30 with check: 8 or 22 only */
 	int32_t i32;         /* INT -2000000..2000000, int32 storage (group app_g40_extra) */
+	uint16_t hooked;     /* UINT 0..1000 with on_change (group app_g60_hooks) */
+	char hsecret[16];    /* SECRET with on_change (group app_g60_hooks) */
 };
 
 extern struct test_app_cfg test_app;
@@ -46,5 +48,16 @@ void test_config_reset(void);
 #define TEST_LPR_DEF         100000
 #define TEST_LED_PIN_DEF     8
 #define TEST_I32_DEF         0
+#define TEST_HOOKED_DEF      7
+
+/* on_change calls on the app_g60_hooks Fields since test_on_change_reset(). */
+struct test_on_change {
+	int calls;
+	char last_key[16];
+	/* Seen inside the callback: the new value already in RAM and in flash. */
+	bool applied;
+};
+extern struct test_on_change test_on_change;
+void test_on_change_reset(void);
 
 #endif

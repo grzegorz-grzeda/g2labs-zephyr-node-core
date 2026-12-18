@@ -10,9 +10,15 @@ All notable changes to this project are documented here. The format follows [Kee
 - Module skeleton: `zephyr/module.yml`, `Kconfig` menu `NODE`, `node_version()`, `samples/minimal` (ESP32-C6, MCUboot via sysbuild), unit tests on `native_sim`, GitHub Actions CI (ISSUE-0001).
 - Settings from Field descriptors: `node/config.h` (`NODE_FIELD_*`, `NODE_FIELDS_DEFINE`, compile-time checks of storage, limits and key length), the only `app/` settings handler (zled-compatible bytes, ADR-0003), core fields for MQTT, Firmware and Time with Kconfig defaults, `node config list|get|set|clear` shell (secrets never printed, not settable from the shell), `node_device_id()` and the host and uid prefixes (ISSUE-0002).
 - `form` and POSIX TZ code moved in from zled, with their unit tests and the glibc TZ vector check in CI (ISSUE-0002).
+- Wi-Fi auto-connect with retry, Setup mode AP `<host prefix>-<last 6 Device ID chars>` with DHCP and catch-all DNS, mDNS host `<host prefix>-<Device ID>` set by `node_init()`, SNTP clock with POSIX `tz`, task watchdog with the starving task as reset cause, diagnostics JSON with the Application and module versions appended (`"app"`, `"node"`), BOOT button (short press to the Application, 10 s hold = Factory reset), `node_init()`/`node_start()`/`node_reboot()` and weak Application hooks (ISSUE-0003).
+- Zephyr snippet `node-core` with the core's Kconfig options (incl. `BUILD_OUTPUT_META` for the SBOM); `samples/minimal` uses it (ISSUE-0003).
+- Field `on_change` hook, called after a successful `node_config_set()`/`node_config_clear()` (never on load); `tz` applies the new zone at once, `ntp` triggers a sync (ISSUE-0003).
+- Factory reset skips `node_app_pre_reboot()` (`node_reboot_prepare_ex()`): the Application must not write settings back into the erased partition (ISSUE-0003).
 
 ### Changed
 
+- Shell: zled's `clock` and `diag` commands are now `node clock ...` and `node diag ...` (ISSUE-0003).
+- Diagnostics JSON escapes string values (quote, backslash, control characters); zled printed the SSID raw (ISSUE-0003).
 - Loading stored settings is stricter than in zled: malformed numbers, a minus sign on unsigned fields, an embedded NUL or an invalid time zone keep the default instead of being half-parsed; out-of-range numbers are clamped (ISSUE-0002).
 
 ### Known issues

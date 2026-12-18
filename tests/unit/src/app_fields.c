@@ -42,6 +42,7 @@ void test_app_defaults(void)
 		.lpr = TEST_LPR_DEF,
 		.led_pin = TEST_LED_PIN_DEF,
 		.i32 = TEST_I32_DEF,
+		.hooked = TEST_HOOKED_DEF,
 	};
 }
 
@@ -87,3 +88,54 @@ NODE_FIELDS_DEFINE(app_g50_test, "Light", NULL,
 /* Defined after app_g50_test on purpose: the order on the page comes from the id, not the file. */
 NODE_FIELDS_DEFINE(app_g40_extra, "Extra", NULL,
 		   NODE_FIELD_INT("i32", "Signed 32", test_app.i32, -2000000, 2000000, 0));
+
+struct test_on_change test_on_change;
+
+void test_on_change_reset(void)
+{
+	memset(&test_on_change, 0, sizeof(test_on_change));
+}
+
+static int applied_cb(const char *key, size_t len, settings_read_cb read_cb, void *cb_arg,
+		      void *param)
+{
+	ARG_UNUSED(key);
+	ARG_UNUSED(read_cb);
+	ARG_UNUSED(cb_arg);
+	*(size_t *)param = len + 1; /* 0 = not found */
+	return 0;
+}
+
+/* Records the call; checks the change is complete (RAM + flash) when the hook runs. */
+static void on_change(const struct node_field *f)
+{
+	char name[24];
+	size_t stored = 0;
+
+	test_on_change.calls++;
+	strncpy(test_on_change.last_key, f->key, sizeof(test_on_change.last_key) - 1);
+	snprintf(name, sizeof(name), "app/%s", f->key);
+	(void)settings_load_subtree_direct(name, applied_cb, &stored);
+	if (!strcmp(f->key, "hooked")) {
+		test_on_change.applied = test_app.hooked == 42 && stored == 2 + 1;
+	} else {
+		/* hsecret: cleared = gone from RAM and flash */
+		test_on_change.applied = test_app.hsecret[0] == '\0' && stored == 0;
+	}
+}
+
+NODE_FIELDS_DEFINE(app_g60_hooks, "Hooks", NULL,
+		   {.key = "hooked",
+		    .label = "Hooked",
+		    .ptr = &test_app.hooked,
+		    .size = sizeof(test_app.hooked),
+		    .type = NODE_FT_UINT,
+		    .min = 0,
+		    .max = 1000,
+		    .on_change = on_change},
+		   {.key = "hsecret",
+		    .label = "Hooked secret",
+		    .ptr = test_app.hsecret,
+		    .size = sizeof(test_app.hsecret),
+		    .type = NODE_FT_SECRET,
+		    .on_change = on_change});

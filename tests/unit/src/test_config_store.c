@@ -369,3 +369,49 @@ ZTEST(node_config, test_clear_refuses_non_secret_field)
 	zassert_str_equal(node_cfg.host, "mqtt.lan");
 	ASSERT_STORED("app/host", "mqtt.lan");
 }
+
+/* on_change: after a successful save (value in RAM and flash), never on load or failure. */
+ZTEST(node_config, test_on_change_runs_once_after_a_successful_set)
+{
+	test_on_change_reset();
+	zassert_ok(node_config_set("hooked", "42"));
+	zassert_equal(test_on_change.calls, 1);
+	zassert_str_equal(test_on_change.last_key, "hooked");
+	zassert_true(test_on_change.applied, "hook ran before the value was saved");
+}
+
+ZTEST(node_config, test_on_change_not_called_when_set_fails)
+{
+	test_on_change_reset();
+	zassert_equal(node_config_set("hooked", "1001"), -ERANGE);
+	zassert_equal(node_config_set("hooked", "x"), -EINVAL);
+	zassert_equal(test_on_change.calls, 0);
+	zassert_equal(test_app.hooked, TEST_HOOKED_DEF);
+}
+
+ZTEST(node_config, test_on_change_not_called_on_load)
+{
+	save_raw("app/hooked", "42");
+	save_raw("app/hsecret", "s3cr3t");
+	test_on_change_reset();
+	zassert_ok(settings_load());
+	zassert_equal(test_app.hooked, 42);
+	zassert_equal(test_on_change.calls, 0);
+}
+
+ZTEST(node_config, test_on_change_runs_once_after_clearing_a_secret)
+{
+	zassert_ok(node_config_set("hsecret", "s3cr3t"));
+	test_on_change_reset();
+	zassert_ok(node_config_clear("hsecret"));
+	zassert_equal(test_on_change.calls, 1);
+	zassert_str_equal(test_on_change.last_key, "hsecret");
+	zassert_true(test_on_change.applied, "hook ran before the secret was cleared");
+}
+
+ZTEST(node_config, test_set_of_a_field_without_hook_calls_no_hook)
+{
+	test_on_change_reset();
+	zassert_ok(node_config_set("max_bri", "50"));
+	zassert_equal(test_on_change.calls, 0);
+}

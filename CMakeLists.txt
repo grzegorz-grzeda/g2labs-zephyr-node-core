@@ -34,7 +34,18 @@ if(CONFIG_NODE)
 		src/node_id.c
 		src/form.c
 		src/tz.c
+		src/node_diag_format.c
+		src/node_names.c
+		src/node_wifi_step.c
+		src/node_button_classify.c
+		src/node_reboot.c
+		src/node.c
 	)
+	zephyr_library_sources_ifdef(CONFIG_NODE_WIFI src/node_wifi.c src/node_provision.c)
+	zephyr_library_sources_ifdef(CONFIG_NODE_BUTTON src/node_button.c)
+	zephyr_library_sources_ifdef(CONFIG_NODE_CLOCK src/node_clock.c)
+	zephyr_library_sources_ifdef(CONFIG_NODE_HEALTH src/node_health.c)
+	zephyr_library_sources_ifdef(CONFIG_NODE_DIAG src/node_diag.c)
 	zephyr_library_sources_ifdef(CONFIG_NODE_SHELL src/node_shell.c)
 	zephyr_linker_sources(SECTIONS src/node_fields.ld)
 	zephyr_library_compile_definitions(NODE_VERSION_STRING="${NODE_VERSION}")

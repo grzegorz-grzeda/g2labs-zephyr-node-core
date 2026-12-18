@@ -21,7 +21,7 @@
 #include <zephyr/net/net_if.h>
 #endif
 
-/* Setup AP SSID buffer is 16 bytes: prefix + '-' + 6 Device ID chars + NUL. */
+/* Setup AP SSID: prefix + '-' + 6 Device ID chars, at most 16 chars. */
 BUILD_ASSERT(sizeof(CONFIG_NODE_HOST_PREFIX) - 1 <= 9, "NODE_HOST_PREFIX longer than 9 chars");
 BUILD_ASSERT(sizeof(CONFIG_NODE_HOST_PREFIX) > 1, "NODE_HOST_PREFIX is empty");
 BUILD_ASSERT(sizeof(CONFIG_NODE_UID_PREFIX) > 1, "NODE_UID_PREFIX is empty");

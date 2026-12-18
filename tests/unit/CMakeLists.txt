@@ -31,4 +31,9 @@ target_sources(app PRIVATE
 	src/test_config_store.c
 	src/test_config_shell.c
 	src/test_id.c
+	src/test_diag.c
+	src/test_names.c
+	src/test_button.c
+	src/test_wifi_step.c
+	src/test_reboot.c
 )

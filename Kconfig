@@ -3,6 +3,7 @@
 menuconfig NODE
 	bool "G2Labs Node core"
 	select SETTINGS
+	select REBOOT
 	imply HWINFO
 	help
 	  The shared core of G2Labs home Nodes on ESP32-C6: Wi-Fi and Setup
@@ -58,9 +59,49 @@ config NODE_TZ
 endmenu
 
 config NODE_SHELL
-	bool "node config shell commands"
+	bool "node shell commands (config, clock, diag)"
 	default y if SHELL
 	depends on SHELL
+
+config NODE_WIFI
+	bool "Wi-Fi auto-connect and Setup mode"
+	default y if WIFI
+	depends on WIFI && WIFI_CREDENTIALS && NET_MGMT_EVENT_INFO && NET_SOCKETS && \
+		   NET_DHCPV4_SERVER
+	help
+	  Connects to the stored networks with retry; with none stored opens
+	  the Setup mode AP <host prefix>-<last 6 Device ID chars> with DHCP
+	  and a catch-all DNS. The snippet node-core enables what it needs.
+
+config NODE_BUTTON
+	bool "BOOT button: short press and Factory reset"
+	default y if GPIO && $(dt_alias_enabled,sw0)
+	depends on GPIO && FLASH_MAP && $(dt_alias_enabled,sw0) && \
+		   $(dt_nodelabel_enabled,storage_partition)
+	help
+	  Short press calls node_app_button_short(); a 10 s hold erases the
+	  storage partition and reboots.
+
+config NODE_CLOCK
+	bool "Wall clock (SNTP, POSIX TZ)"
+	default y if SNTP
+	depends on SNTP && DNS_RESOLVER && WIFI
+
+config NODE_HEALTH
+	bool "Task watchdog and image confirmation"
+	default y if TASK_WDT
+	depends on TASK_WDT
+
+config NODE_DIAG
+	bool "Diagnostics (node_diag_json)"
+	default y if WIFI && HWINFO
+	depends on WIFI && HWINFO
+
+config NODE_MQTT
+	bool "MQTT and Home Assistant (not implemented yet)"
+	help
+	  Placeholder: the real code comes with ISSUE-0007. Until then the
+	  module's MQTT seams are no-ops.
 
 module = NODE
 module-str = node

@@ -16,6 +16,7 @@
 #include <zephyr/settings/settings.h>
 #include <node/config.h>
 
+#include "node_internal.h"
 #include "tz.h"
 
 LOG_MODULE_REGISTER(node, CONFIG_NODE_LOG_LEVEL);
@@ -370,6 +371,10 @@ int node_config_set(const char *key, const char *text)
 out:
 	node_zeroize(&scratch, sizeof(scratch));
 	k_mutex_unlock(&cfg_lock);
+	/* Outside cfg_lock: the hook may read Fields (node_config_get) or set others. */
+	if (rc == 0 && f->on_change != NULL) {
+		f->on_change(f);
+	}
 	return rc;
 }
 
@@ -422,6 +427,9 @@ int node_config_clear(const char *key)
 		memset(f->ptr, 0, f->size);
 	}
 	k_mutex_unlock(&cfg_lock);
+	if (rc == 0 && f->on_change != NULL) {
+		f->on_change(f);
+	}
 	return rc;
 }
 
@@ -506,6 +514,15 @@ BUILD_ASSERT(sizeof(CONFIG_NODE_FW_URL) <= sizeof(node_cfg.fw_url), "NODE_FW_URL
 BUILD_ASSERT(sizeof(CONFIG_NODE_NTP_SERVER) <= sizeof(node_cfg.ntp), "NODE_NTP_SERVER too long");
 BUILD_ASSERT(sizeof(CONFIG_NODE_TZ) <= sizeof(node_cfg.tz), "NODE_TZ too long");
 
+/* A new zone or server applies at once (node_clock); without the clock nothing uses them. */
+#if defined(CONFIG_NODE_CLOCK)
+#define TZ_ON_CHANGE  node_clock_tz_changed
+#define NTP_ON_CHANGE node_clock_ntp_changed
+#else
+#define TZ_ON_CHANGE  NULL
+#define NTP_ON_CHANGE NULL
+#endif
+
 static int tz_check(const struct node_field *f, const char *text)
 {
 	struct tz z;
@@ -550,7 +567,8 @@ Z_NODE_FIELDS_DEFINE(0_, g30_time, "Time", "Clock",
 		      .ptr = node_cfg.ntp,
 		      .size = sizeof(node_cfg.ntp),
 		      .type = NODE_FT_STR,
-		      .flags = NODE_FF_SMP_WRITABLE},
+		      .flags = NODE_FF_SMP_WRITABLE,
+		      .on_change = NTP_ON_CHANGE},
 		     {.key = "tz",
 		      .label = "Time zone",
 		      .hint = "POSIX TZ string; pick one or type your own.",
@@ -558,4 +576,5 @@ Z_NODE_FIELDS_DEFINE(0_, g30_time, "Time", "Clock",
 		      .size = sizeof(node_cfg.tz),
 		      .type = NODE_FT_STR,
 		      .flags = NODE_FF_REQUIRED | NODE_FF_SMP_WRITABLE,
-		      .check = tz_check});
+		      .check = tz_check,
+		      .on_change = TZ_ON_CHANGE});

@@ -1,17 +1,16 @@
 /*
- * Smallest Application on the Node core: proves the module builds into an
- * MCUboot image for the ESP32-C6.
+ * Smallest Application on the Node core: joins Wi-Fi (or opens Setup mode), keeps time,
+ * watches its health and reports diagnostics. Builds into an MCUboot image for the ESP32-C6.
  *
  * SPDX-License-Identifier: Apache-2.0
  */
 
-#include <zephyr/logging/log.h>
-#include <node/version.h>
-
-LOG_MODULE_REGISTER(minimal, LOG_LEVEL_INF);
+#include <node/node.h>
 
 int main(void)
 {
-	LOG_INF("node core %s", node_version());
+	node_init();
+	/* Application inits go here: settings are loaded, Wi-Fi is not up yet. */
+	node_start();
 	return 0;
 }

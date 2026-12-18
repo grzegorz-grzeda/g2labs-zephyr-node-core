@@ -37,7 +37,7 @@ The Node core is a Zephyr module that turns an ESP32-C6 board into a managed hom
 
 ## Data flow
 
-Boot: MCUboot, then `node_init()`, which loads settings from the field table and starts Wi-Fi or Setup mode. Once connected it starts SNTP, mDNS, the web server, SMP and MQTT. On the first MQTT connect it publishes Discovery and confirms a pending image. Commands from HA go to the Entity descriptor handlers. Settings saved on the page or over SMP are written immediately, and `reboot_required` fields apply after a restart.
+Boot is two-phase. `node_init()`: Device ID and host name, settings load (field table), diagnostics (reset cause), health (task watchdog, image-confirm timer). Then the Application's own inits. Then `node_start()`: clock, BOOT button, Wi-Fi (Stored network) or Setup mode. Once connected it starts SNTP, mDNS, the web server, SMP and MQTT. On the first MQTT connect it publishes Discovery and confirms a pending image. Commands from HA go to the Entity descriptor handlers. Settings saved on the page or over SMP are written immediately, and `reboot_required` fields apply after a restart.
 
 ## Threat model (short)
 

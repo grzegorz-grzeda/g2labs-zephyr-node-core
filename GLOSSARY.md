@@ -9,7 +9,7 @@
 ## Identity and settings
 
 - **Device ID**: the chip's Wi-Fi MAC in lowercase hex; names topics, `unique_id`s and the mDNS host.
-- **Host prefix**: the Application's word before the Device ID in the mDNS host and setup AP name (`zled-<id>`).
+- **Host prefix**: the Application's word before the Device ID in the mDNS host (`zled-<Device ID>`) and the setup AP name (`zled-<last 6 chars>`).
 - **UID prefix**: the Application's word before the Device ID in Home Assistant `unique_id`s (`wmeter_<id>_…`).
 - **Field descriptor**: one table row declaring a setting: key, type, limits, default, label, tab and flags.
 - **Field group**: an ordered list of Field descriptors shown as one card on one tab of the Configuration page; core groups come before Application groups.
@@ -19,7 +19,7 @@
 
 ## Access
 
-- **Setup mode**: open access point `<host prefix>-<id>` with DHCP and catch-all DNS, so the Configuration page opens as a captive portal; entered when no network is stored.
+- **Setup mode**: open access point `<host prefix>-<last 6 Device ID chars>` with DHCP and catch-all DNS, so the Configuration page opens as a captive portal; entered when no network is stored.
 - **Configuration page**: the Node's web page (port 80) with every setting, behind the Admin password on the home network.
 - **Admin password**: the Configuration page's password (user `admin`, HTTP Basic).
 - **API token**: the secret for an Application's `/api/*` endpoints, sent as `Authorization: Bearer`; shown once when made.

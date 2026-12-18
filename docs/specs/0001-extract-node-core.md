@@ -74,7 +74,7 @@ Non-goals:
 ## Requirements
 
 Functional:
-- R1 Wi-Fi: Stored network auto-connect with retry. Setup mode (open AP `<host prefix>-<id>`, DHCP, catch-all DNS, captive portal) when no network is stored.
+- R1 Wi-Fi: Stored network auto-connect with retry. Setup mode (open AP `<host prefix>-<last 6 Device ID chars>`, DHCP, catch-all DNS, captive portal) when no network is stored.
 - R2 Identity: the Device ID is the lowercase hex Wi-Fi MAC. The mDNS host is `<host prefix>-<Device ID>.local`, with the prefix from the Application (`zled` for zled).
 - R3 Settings: Field descriptors give the key, type (string, secret, number, bool, tenths, enum), limits, Kconfig default, label, tab and flags (`smp_writable`, `secret`, `reboot_required`). Load, clamp, save and shell `node config get/set` come from the table.
 - R4 Configuration page: admin password (HTTP Basic), CSRF token, same-origin check, failed-login back-off, open only on the setup AP until a password is set. Core tabs: Status, Wi-Fi, MQTT, Firmware, Time. Application tabs are rendered from its Field descriptors, plus optional callbacks.
@@ -102,7 +102,7 @@ Compliance (CRA):
 
 - `west.yml` in each Application: `g2labs-zephyr-node-core` at a tag `vX.Y.Z`.
 - Kconfig: `CONFIG_NODE_HOST_PREFIX`, `CONFIG_NODE_UID_PREFIX`, `CONFIG_NODE_FOTA_HTTP`, `CONFIG_NODE_FOTA_SMP`, `CONFIG_NODE_SMP_SETTINGS`, `CONFIG_NODE_MQTT`, plus defaults moved from the Applications.
-- C API: `NODE_FIELD(...)` / `NODE_FIELDS_DEFINE(...)`, `NODE_ENTITY(...)`, `node_init()`, `node_config_save()`, `node_mqtt_publish()`, `node_web_register_tab()`, `node_api_register()`, `node_device_id()`. Exact signatures are fixed in ISSUE-0003, ISSUE-0004 and ISSUE-0007.
+- C API: `NODE_FIELD(...)` / `NODE_FIELDS_DEFINE(...)`, `NODE_ENTITY(...)`, `node_init()`, `node_start()`, `node_config_set()`, `node_mqtt_publish()`, `node_web_register_tab()`, `node_api_register()`, `node_device_id()`. Exact signatures are fixed in ISSUE-0003, ISSUE-0004 and ISSUE-0007.
 - Wire contracts kept per ADR-0003: settings subtree `app/`, MQTT topics under `topic_prefix`, `unique_id` `<uid prefix>_<Device ID>_<suffix>`, mDNS host, SMP port 1337, HTTP routes `/`, `/save`, `/api/*`.
 - Versioning: SemVer. API breaks bump MINOR while in `v0.x` and MAJOR from `v1.0.0`. A wire-contract break is always MAJOR and needs an ADR.
 

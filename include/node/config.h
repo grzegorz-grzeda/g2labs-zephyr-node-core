@@ -49,6 +49,12 @@ struct node_field {
 	uint8_t n_choices;
 	/* Optional extra check on set and load: 0 ok, -EINVAL bad. */
 	int (*check)(const struct node_field *f, const char *text);
+	/*
+	 * Optional: called once after a successful node_config_set()/node_config_clear() of this
+	 * Field (value in RAM and in flash), outside the config lock, in the setter's thread. Never on
+	 * load or failure. A hook must not set its own Field.
+	 */
+	void (*on_change)(const struct node_field *f);
 };
 
 struct node_field_group {
