@@ -2,7 +2,7 @@
 
 Zephyr module with the shared core of G2Labs home Nodes on ESP32-C6: Wi-Fi and Setup mode, Configuration page, FOTA (HTTP pull and SMP/UDP), clock, health, MQTT and Home Assistant Discovery. Applications add their device logic and declare their settings and entities as tables.
 
-Status: skeleton (`v0.0.0`). The module builds and has CI; no Node core code has moved yet. See [docs/README.md](docs/README.md) and SPEC-0001.
+Status: pre-release (`0.x`). Node core code from zled: settings (Field descriptors), Wi-Fi and Setup mode, Configuration page, FOTA (HTTP pull, SMP/UDP), settings over SMP, MQTT and Home Assistant Discovery (Entity descriptors). First release `v0.1.0` comes with the zled migration (ISSUE-0009). See [docs/README.md](docs/README.md) and SPEC-0001.
 
 ## Use in an Application
 
@@ -100,6 +100,17 @@ NODE_MQTT_DISCOVERY_DEFINE(a00_light, light_disc);
 
 `samples/minimal` shows it: `west build ... samples/minimal -- -DEXTRA_CONF_FILE=mqtt.conf`.
 
+## Security
+
+Vulnerabilities in the module's code are handled here: [SECURITY.md](SECURITY.md) (supported versions, private reporting, response time). Each Application's `SECURITY.md` links to it, e.g.:
+
+```markdown
+The Node core (Wi-Fi, Setup mode, Configuration page, FOTA, SMP, MQTT) comes from
+[g2labs-zephyr-node-core](https://github.com/grzegorz-grzeda/g2labs-zephyr-node-core);
+flaws in that code are reported there:
+[SECURITY.md](https://github.com/grzegorz-grzeda/g2labs-zephyr-node-core/blob/main/SECURITY.md).
+```
+
 ## Layout
 
 - `zephyr/module.yml`, `Kconfig` (menu `NODE`), `CMakeLists.txt`: the module.
@@ -107,6 +118,7 @@ NODE_MQTT_DISCOVERY_DEFINE(a00_light, light_disc);
 - `snippets/node-core`: Zephyr configuration the core needs.
 - `samples/minimal`: smallest Application, built for `esp32c6_devkitc/esp32c6/hpcore` with MCUboot.
 - `tests/unit`, `tests/web`, `tests/mqtt`: ztest on `native_sim`.
+- `scripts/`: host helpers (`release_check.py` with its tests in `scripts/tests`, `web_form.py`, `smp_setting.py`).
 
 Build, test, flash and release: [docs/agents/development.md](docs/agents/development.md). Security: [SECURITY.md](SECURITY.md).
 

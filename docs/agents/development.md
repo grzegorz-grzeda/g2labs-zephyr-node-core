@@ -4,9 +4,9 @@ type: agent
 title: Build, test, flash and release the module
 status: ready
 group: workflow
-related: [SPEC-0001, ISSUE-0001]
+related: [SPEC-0001, ISSUE-0001, ISSUE-0008]
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-19
 source: ISSUE-0001
 ---
 
@@ -65,9 +65,34 @@ The sample logs `node core <version>` at boot. Check the board first (`esptool -
 
 ## Release
 
-1. Bump `VERSION` (SemVer contract in `CLAUDE.md`), move `[Unreleased]` in `CHANGELOG.md` under the new version.
-2. CI green on `main`: sample build and unit tests.
-3. `git tag vX.Y.Z && git push origin main vX.Y.Z`.
-4. Bump the tag in each Application's `west.yml` that should take it, and release that Application.
+The tag is pushed by the owner only; an agent prepares steps 1 and 2 and stops there.
 
-The release job (tag check, GitHub release, SBOM) comes with ISSUE-0008.
+1. Bump `VERSION` (SemVer 2.0.0, contract in `CLAUDE.md`; `EXTRAVERSION = rc.1` for a `-rc.1` pre-release) and move `[Unreleased]` in `CHANGELOG.md` under `## [X.Y.Z] - YYYY-MM-DD` (the full version: `## [0.1.0-rc.1] - ...` for a pre-release). Commit.
+2. Check locally, then wait for CI green on `main` (sample build, SBOM, unit tests, release check tests):
+   ```bash
+   python3 -m unittest discover -s scripts/tests
+   python3 scripts/release_check.py vX.Y.Z --notes /tmp/notes.md   # the release notes it will use
+   ```
+3. Owner: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+4. CI on the tag runs `build` and `test` as on `main`, then the `release` job (the only job with `contents: write`). `scripts/release_check.py` stops the release if the tag is not `vMAJOR.MINOR.PATCH[-pre]`, `VERSION` differs, or the CHANGELOG section is missing, undated, duplicated or has no `- ` entry. Otherwise `gh release create --verify-tag` publishes the release with that section as notes (a tag with `-` is marked pre-release) and `sbom-vX.Y.Z.spdx.tar.gz` attached.
+5. Bump the tag in each Application's `west.yml` that should take it, and release that Application.
+
+Recommended (owner, GitHub **Settings → Rules → Rulesets**): a tag ruleset on `refs/tags/v*` that restricts creation, update and deletion to the owner (bypass list) and blocks force-updates, so a release tag cannot be moved or made by anyone else.
+
+A failed release check leaves no GitHub release: fix `VERSION`/`CHANGELOG.md` on `main`, then the owner deletes the tag (`git push origin :refs/tags/vX.Y.Z`) and tags again. Dry run: a `v0.0.1-rc.1` pre-release on a fork.
+
+## SBOM
+
+The `node-core` snippet sets `CONFIG_BUILD_OUTPUT_META=y`, so a build that uses it has already queried the CMake file API and `west spdx` needs no `--init`:
+
+```bash
+west spdx -d build/<image> -s build/spdx   # sysbuild: the Application's image dir, e.g. build/minimal
+```
+
+Each module release carries this SBOM for `samples/minimal`. An Application's own SBOM lists the module like any west module (checked on the Zephyr pin with a local `samples/minimal` build, 2026-12-19):
+
+- `zephyr.spdx`: package `g2labs-zephyr-node-core-sources` (purpose SOURCE) with the compiled `src/*.c` files, `PackageDownloadLocation: git+https://github.com/grzegorz-grzeda/g2labs-zephyr-node-core.git@<commit>`, `PackageVersion: <commit>`, `PackageSupplier: Organization: grzegorz-grzeda`, PURL `pkg:github/grzegorz-grzeda/g2labs-zephyr-node-core@<commit>`, `PackageLicenseInfoFromFiles: Apache-2.0`.
+- `modules-deps.spdx`: reference package `g2labs-zephyr-node-core-deps` with the same commit, `DEPENDENCY_OF` Zephyr; the sources package is its `VARIANT_OF`.
+- `build.spdx`: package `node_core` (`libnode-core.a`) `GENERATED_FROM` those source files.
+
+The version field is the module's **commit**, not the `vX.Y.Z` tag: Zephyr's SPDX walker reads tags only for Zephyr itself. A release tag names exactly one commit (`git rev-parse vX.Y.Z^{commit}`; `git tag --points-at <commit>` in the module checkout goes back), and the running firmware reports the version as `"node"` in diagnostics and `node_core` on the Firmware entity (`NODE_VERSION_STRING` from `VERSION`). Suffixes on the commit (from `zephyr/scripts/zephyr_module.py`): `-dirty` means the module tree had uncommitted changes; `-off` means the checkout is not what the Application's `west.yml` pins (another commit than `manifest-rev`, or another remote URL), e.g. after a local `git checkout` without `west update`. Never ship a build with either suffix.

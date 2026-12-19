@@ -9,7 +9,7 @@ labels: [migration, zled]
 depends_on: [ISSUE-0002, ISSUE-0003, ISSUE-0004, ISSUE-0005, ISSUE-0006, ISSUE-0007, ISSUE-0008]
 release: 0.1.0
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-19
 source: grill 2026-12-18
 ---
 
@@ -24,6 +24,7 @@ Releases module `v0.1.0` and moves zephyr-ha-led onto it with no visible change,
 - [ ] Flash and RAM no more than 5 % above zled `main` before the migration (N1).
 - [ ] FOTA on `iot-11`, then `iot-06`: no reconfiguration, no duplicate entities, image confirmed after MQTT. Each upload path used at least once.
 - [ ] zled CHANGELOG and docs updated. home-network Node docs `iot-06` and `iot-11` updated.
+- [ ] zled `SECURITY.md` links to the module's `SECURITY.md` for flaws in the Node core (README "Security", ISSUE-0008).
 
 ## Test plan
 zled unit tests stay green. Golden comparison. On-device FOTA as above, recorded in this issue.

@@ -9,7 +9,7 @@ labels: [migration, water-meter]
 depends_on: [ISSUE-0009]
 release: 0.2.0
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-19
 source: grill 2026-12-18
 ---
 
@@ -23,6 +23,7 @@ Moves zephyr-water-meter onto the module, as part of SPEC-0001. Module fixes nee
 - [ ] Discovery payloads match the golden capture. Energy dashboard history continues across the update.
 - [ ] FOTA on `iot-14`: no reconfiguration, counter value preserved, image confirmed after MQTT.
 - [ ] water-meter CHANGELOG updated. home-network Node doc `iot-14` updated.
+- [ ] water-meter `SECURITY.md` links to the module's `SECURITY.md` for flaws in the Node core (README "Security", ISSUE-0008).
 
 ## Test plan
 water-meter unit tests stay green. Golden comparison. On-device FOTA recorded here. Check the HA Energy graph the day after.
