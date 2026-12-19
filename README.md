@@ -2,7 +2,7 @@
 
 Zephyr module with the shared core of G2Labs home Nodes on ESP32-C6: Wi-Fi and Setup mode, Configuration page, FOTA (HTTP pull and SMP/UDP), clock, health, MQTT and Home Assistant Discovery. Applications add their device logic and declare their settings and entities as tables.
 
-Status: pre-release (`0.x`). Node core code from zled: settings (Field descriptors), Wi-Fi and Setup mode, Configuration page, FOTA (HTTP pull, SMP/UDP), settings over SMP, MQTT and Home Assistant Discovery (Entity descriptors). First release `v0.1.0` comes with the zled migration (ISSUE-0009). See [docs/README.md](docs/README.md) and SPEC-0001.
+Status: `v0.1.0`, in use by zled `v0.21.0`. Node core code from zled: settings (Field descriptors), Wi-Fi and Setup mode, Configuration page, FOTA (HTTP pull, SMP/UDP), settings over SMP, MQTT and Home Assistant Discovery (Entity descriptors). See [docs/README.md](docs/README.md) and SPEC-0001.
 
 ## Use in an Application
 

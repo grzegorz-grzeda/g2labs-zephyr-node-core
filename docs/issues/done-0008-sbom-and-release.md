@@ -2,7 +2,7 @@
 id: ISSUE-0008
 type: issue
 title: Release process, SBOM and SECURITY.md
-status: in-progress
+status: done
 spec: SPEC-0001
 group: core
 labels: [release, cra]
@@ -18,7 +18,7 @@ source: grill 2026-12-18
 Delivers the release path for the module, as part of SPEC-0001 (D8, C1).
 
 ## Acceptance criteria
-- [ ] Tagging `vX.Y.Z` runs CI, checks that `VERSION` and the CHANGELOG heading match the tag, and creates a GitHub release with its CHANGELOG section. (pending owner dry run `v0.0.1-rc.1` or the v0.1.0 tag)
+- [x] Tagging `vX.Y.Z` runs CI, checks that `VERSION` and the CHANGELOG heading match the tag, and creates a GitHub release with its CHANGELOG section. (2026-12-19: tag `v0.1.0` on `870f217`, run 50484920746: test, build, release success; release `v0.1.0` with `sbom-v0.1.0.spdx.tar.gz`)
 - [x] The module version is exposed as `NODE_VERSION_STRING` (from `VERSION`).
 - [x] `SECURITY.md`: how to report, which versions get fixes. Applications link to it.
 - [x] `docs/agents/development.md` describes how an Application's `west spdx` SBOM lists the module.
