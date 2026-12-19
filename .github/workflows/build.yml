@@ -36,7 +36,14 @@ jobs:
           toolchains: riscv64-zephyr-elf
 
       - name: Espressif binary blobs (Wi-Fi)
-        run: west blobs fetch hal_espressif
+        # The blob server resets connections now and then: retry with a pause.
+        run: |
+          for i in 1 2 3 4; do
+            west blobs fetch hal_espressif && exit 0
+            echo "blob fetch failed (attempt $i), retrying in 30 s"
+            sleep 30
+          done
+          exit 1
 
       - name: "Build samples/minimal (sysbuild: MCUboot + app)"
         run: west build -b "$BOARD" --sysbuild g2labs-zephyr-node-core/samples/minimal -d build
