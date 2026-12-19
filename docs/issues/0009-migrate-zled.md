@@ -2,7 +2,7 @@
 id: ISSUE-0009
 type: issue
 title: Migrate zled to the Node core (v0.1.0)
-status: ready
+status: in-progress
 spec: SPEC-0001
 group: core
 labels: [migration, zled]
@@ -34,3 +34,9 @@ Relays, Boot policy, effects, Progress and the climate sensor stay in zled. Chan
 
 ## Out of scope
 water-meter (ISSUE-0010).
+
+## Log
+- 2026-12-19: zled migrated (zephyr-ha-led `c38f282`, module pinned to `206dd0a`). zled unit tests 46/46; FLASH 1036980 B (+0.38 %), sram0_0_seg 338736 B (+1.20 %) vs `d278448`. Signature RSA-2048 with MCUboot's default key kept on purpose (the field MCUboot); `"devkey":true` expected.
+- 2026-12-19: broker capture before the update: the goldens in zled `tests/unit/src/zled_goldens.h` equal the 23 retained Discovery configs of `iot-06` byte for byte (climate sensors absent: no SHT3x fitted).
+- 2026-12-19: `iot-11`, then `iot-06`: zled `0.21.0-rc.1` over SMP (signed bin sha256 `82e965143e05baf0149293a409df7f304adf7348b650d1ce385cb81701e1050b`). Test swap, image confirmed itself after the MQTT connect. Discovery after: 23 configs each, only `sw_version` and the `node_core` attribute changed; no duplicate entities; no reconfiguration. `smpmgr upgrade` (0.19.1) did not mark the image for test against zled 0.20.1; `image state-write <hash>` + `os reset` did.
+- Open: HTTP pull (HA Install) needs a zled release; module tag `v0.1.0` and the zled pin swap need the owner's yes.
