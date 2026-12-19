@@ -20,7 +20,7 @@ Releases module `v0.1.0` and moves zephyr-ha-led onto it with no visible change,
 ## Acceptance criteria
 - [ ] zled `west.yml` pins `g2labs-zephyr-node-core` `v0.1.0`. The shared files listed in SPEC-0001 Problem are deleted from zled.
 - [ ] zled declares its fields (LED, relays, climate sensor, boot policies) and entities through the descriptors, with the light kept on the raw JSON hook.
-- [ ] Discovery payloads and topics match the golden capture, except for the added version attribute.
+- [ ] Discovery payloads and topics match the golden capture, except for the added version attribute. Compare per topic as a set (topic -> payload), not the publish sequence: the module publishes Application entities, hooks, then the core entities, in another order than zled.
 - [ ] Flash and RAM no more than 5 % above zled `main` before the migration (N1).
 - [ ] FOTA on `iot-11`, then `iot-06`: no reconfiguration, no duplicate entities, image confirmed after MQTT. Each upload path used at least once.
 - [ ] zled CHANGELOG and docs updated. home-network Node docs `iot-06` and `iot-11` updated.

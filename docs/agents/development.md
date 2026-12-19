@@ -30,6 +30,9 @@ M=~/projects/g2labs-zephyr-node-core
 # samples/minimal for the board, MCUboot + app via sysbuild
 west build -p -b esp32c6_devkitc/esp32c6/hpcore --sysbuild $M/samples/minimal -d $M/build -- -DZEPHYR_EXTRA_MODULES=$M
 
+# the same with MQTT (CONFIG_NODE_MQTT, samples/minimal/mqtt.conf; app image only under sysbuild)
+west build -p -b esp32c6_devkitc/esp32c6/hpcore --sysbuild $M/samples/minimal -d $M/build -- -DZEPHYR_EXTRA_MODULES=$M -DEXTRA_CONF_FILE=mqtt.conf
+
 # unit tests on native_sim (ASan + UBSan)
 west twister -T $M/tests -p native_sim/native/64 --inline-logs --enable-ubsan -O $M/twister-out -x ZEPHYR_EXTRA_MODULES=$M
 

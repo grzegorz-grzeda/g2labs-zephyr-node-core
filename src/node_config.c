@@ -564,12 +564,18 @@ static int tz_check(const struct node_field *f, const char *text)
 	return tz_parse(text, &z);
 }
 
-/* Core groups: ranked before every Application group, in the order of the page. */
+/*
+ * Core groups: ranked before every Application group, in the order of the page. MQTT reads host,
+ * port, user and the prefixes at node_start() (NODE_FF_REBOOT: the shell says so); the password
+ * is read for each connection.
+ */
 Z_NODE_FIELDS_DEFINE(0_, g10_mqtt, "MQTT", "MQTT broker", NODE_FG_GRID,
 		     NODE_FIELD_STR("host", "Host", node_cfg.host,
-				    NODE_FF_REQUIRED | NODE_FF_SMP_WRITABLE),
-		     NODE_FIELD_UINT("port", "Port", node_cfg.port, 1, 65535, NODE_FF_SMP_WRITABLE),
-		     NODE_FIELD_STR("user", "User", node_cfg.user, NODE_FF_SMP_WRITABLE),
+				    NODE_FF_REQUIRED | NODE_FF_SMP_WRITABLE | NODE_FF_REBOOT),
+		     NODE_FIELD_UINT("port", "Port", node_cfg.port, 1, 65535,
+				     NODE_FF_SMP_WRITABLE | NODE_FF_REBOOT),
+		     NODE_FIELD_STR("user", "User", node_cfg.user,
+				    NODE_FF_SMP_WRITABLE | NODE_FF_REBOOT),
 		     NODE_FIELD_SECRET("pass", "Password", node_cfg.pass, NODE_FF_KEEP_EMPTY));
 
 Z_NODE_FIELDS_DEFINE(0_, g11_topics, "MQTT", "Topics", 0,
@@ -579,9 +585,10 @@ Z_NODE_FIELDS_DEFINE(0_, g11_topics, "MQTT", "Topics", 0,
 		      .ptr = node_cfg.prefix,
 		      .size = sizeof(node_cfg.prefix),
 		      .type = NODE_FT_STR,
-		      .flags = NODE_FF_REQUIRED | NODE_FF_SMP_WRITABLE},
+		      .flags = NODE_FF_REQUIRED | NODE_FF_SMP_WRITABLE | NODE_FF_REBOOT},
 		     NODE_FIELD_STR("discovery", "Home Assistant discovery prefix",
-				    node_cfg.discovery, NODE_FF_REQUIRED | NODE_FF_SMP_WRITABLE));
+				    node_cfg.discovery,
+				    NODE_FF_REQUIRED | NODE_FF_SMP_WRITABLE | NODE_FF_REBOOT));
 
 Z_NODE_FIELDS_DEFINE(0_, g20_firmware, "Firmware", "Firmware update", 0,
 		     {.key = "fw_url",

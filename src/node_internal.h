@@ -10,10 +10,14 @@
 #include <stdbool.h>
 #include <zephyr/toolchain.h>
 
-/* MQTT (no-ops without CONFIG_NODE_MQTT; real code in ISSUE-0007). */
+/* MQTT (weak no-ops without CONFIG_NODE_MQTT; node_mqtt.c). Never block: flag and wake. */
 void node_mqtt_going_down(void);
 void node_mqtt_clock_changed(void); /* first sync or new zone: republish diagnostics */
 void node_mqtt_fota_progress(int pct);
+#if defined(CONFIG_NODE_MQTT)
+/* Starts the MQTT thread (node_start(), after settings are loaded). */
+int node_mqtt_start(void);
+#endif
 
 /*
  * HTTP pull vs SMP upload (node_fota.c, CONFIG_NODE_FOTA_HTTP): one writer of slot 1 at a time.

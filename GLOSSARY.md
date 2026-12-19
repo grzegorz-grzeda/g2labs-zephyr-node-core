@@ -36,5 +36,5 @@
 ## Home Assistant
 
 - **Discovery**: Home Assistant MQTT discovery; retained config messages that create entities.
-- **Entity descriptor**: one table row declaring a Home Assistant entity: component, name, class, unit, state getter, command handler.
+- **Entity descriptor**: one `NODE_ENTITY_DEFINE` row declaring a Home Assistant entity for Discovery: component, suffix, name, extra JSON, command and state topics, value template. Commands arrive through `NODE_MQTT_SUB_DEFINE` handlers, state leaves through `NODE_MQTT_PUBLISHER_DEFINE` publishers.
 - **Diagnostics**: link and health values (RSSI, IP, uptime, reset cause, versions) shown as HA diagnostic sensors.

@@ -74,8 +74,8 @@ __weak int node_app_diag_extra(char *buf, size_t len)
 }
 
 /*
- * MQTT seams: no-ops until CONFIG_NODE_MQTT brings the real ones (ISSUE-0007). Weak, so the
- * MQTT code (and the unit tests) override them.
+ * MQTT seams: no-ops without CONFIG_NODE_MQTT. Weak, so node_mqtt.c (and the unit tests)
+ * override them.
  */
 __weak void node_mqtt_going_down(void)
 {

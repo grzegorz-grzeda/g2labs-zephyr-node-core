@@ -1,0 +1,11 @@
+common:
+  tags: build
+  build_only: true
+  platform_allow:
+    - native_sim
+    - native_sim/native/64
+  integration_platforms:
+    - native_sim/native/64
+tests:
+  # <node/mqtt.h> descriptors, hooks and handlers compile and link with CONFIG_NODE_MQTT=n.
+  node.mqtt_off: {}

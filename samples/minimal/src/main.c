@@ -1,12 +1,17 @@
 /*
  * Smallest Application on the Node core: joins Wi-Fi (or opens Setup mode), keeps time,
  * watches its health, reports diagnostics and serves the Configuration page. Builds into an
- * MCUboot image for the ESP32-C6.
+ * MCUboot image for the ESP32-C6. With mqtt.conf (CONFIG_NODE_MQTT) it also shows up in Home
+ * Assistant with an Identify button and a BOOT button press counter.
  *
  * SPDX-License-Identifier: Apache-2.0
  */
 
+#include <stdio.h>
+#include <string.h>
 #include <zephyr/logging/log.h>
+#include <zephyr/sys/atomic.h>
+#include <node/mqtt.h>
 #include <node/node.h>
 #include <node/web.h>
 
@@ -38,6 +43,48 @@ static int ping(const struct node_api_req *req, struct node_html *out, const cha
 }
 
 NODE_API_DEFINE(app_ping, "/api/ping", BIT(HTTP_GET), ping);
+
+/* --- Home Assistant (CONFIG_NODE_MQTT; without it these entries are unused) --- */
+
+/* Identify button: HA publishes PRESS on <base>/identify. */
+NODE_ENTITY_DEFINE(a10_identify, .component = "button", .suffix = "identify", .name = "Identify",
+		   .extra = "\"entity_category\":\"config\",\"device_class\":\"identify\"",
+		   .cmd = "identify");
+
+static void on_identify(const char *topic, const char *payload, size_t len)
+{
+	ARG_UNUSED(topic);
+	ARG_UNUSED(len);
+	if (strcmp(payload, "PRESS") == 0) {
+		LOG_INF("identify (MQTT)");
+	}
+}
+
+NODE_MQTT_SUB_DEFINE(identify, "identify", on_identify);
+
+/* BOOT button presses since the start: <base>/presses, retained. */
+NODE_ENTITY_DEFINE(a20_presses, .component = "sensor", .suffix = "presses",
+		   .name = "Button presses", .extra = "\"icon\":\"mdi:gesture-tap-button\"",
+		   .state = "presses");
+
+static atomic_t presses;
+
+static int publish_presses(void)
+{
+	char text[12];
+
+	snprintf(text, sizeof(text), "%ld", (long)atomic_get(&presses));
+	return node_mqtt_publish("presses", text, true);
+}
+
+NODE_MQTT_PUBLISHER_DEFINE(presses_pub, publish_presses);
+
+/* BOOT button short press (system workqueue): count it, the MQTT thread publishes. */
+void node_app_button_short(void)
+{
+	atomic_inc(&presses);
+	node_mqtt_dirty(&presses_pub);
+}
 
 int main(void)
 {

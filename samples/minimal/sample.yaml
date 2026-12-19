@@ -11,3 +11,10 @@ tests:
       - esp32c6_devkitc/esp32c6/hpcore
     integration_platforms:
       - esp32c6_devkitc/esp32c6/hpcore
+  node.sample.minimal.mqtt:
+    extra_conf_files:
+      - mqtt.conf
+    platform_allow:
+      - esp32c6_devkitc/esp32c6/hpcore
+    integration_platforms:
+      - esp32c6_devkitc/esp32c6/hpcore

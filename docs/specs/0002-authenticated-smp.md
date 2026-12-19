@@ -32,6 +32,6 @@ To be settled in a `/grill`. Candidate options: SMP over DTLS, an SMP user-auth 
 ## Acceptance criteria
 ## Risks / Open questions
 
-- Credential redirect: settings over SMP never return a stored secret, but an unauthenticated client can write `host` and `user` (both `smp_writable`) to point the Node at a broker it controls. The Node then connects there with the stored MQTT password and hands it over (ISSUE-0006, ISSUE-0007). Options: authenticate SMP, drop `host`/`user` from the SMP allowlist, or clear the stored password when `host` changes over SMP.
+- Credential redirect: settings over SMP never return a stored secret, but an unauthenticated client can write `host` and `user` (both `smp_writable`) to point the Node at a broker it controls. The Node then connects there with the stored MQTT password and hands it over (ISSUE-0006, ISSUE-0007). Options: authenticate SMP, drop `host`/`user` from the SMP allowlist, or clear the stored password when `host` changes over SMP. Decided in ISSUE-0007: host, port, user and the prefixes apply after a restart; the password is read for each connection (as zled); SMP `os reset` can still force it, so the threat stands until SMP is authenticated.
 
 - Client tooling: `smpmgr` / `mcumgr` support for the chosen scheme.

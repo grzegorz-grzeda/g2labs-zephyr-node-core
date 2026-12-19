@@ -88,6 +88,11 @@ int node_start(void)
 #if defined(CONFIG_NODE_WIFI)
 	node_wifi_start();
 #endif
+#if defined(CONFIG_NODE_MQTT)
+	if (node_mqtt_start() != 0 && rc == 0) {
+		rc = -EIO;
+	}
+#endif
 #if defined(CONFIG_NODE_WEB)
 	if (node_web_start() != 0 && rc == 0) {
 		rc = -EIO;

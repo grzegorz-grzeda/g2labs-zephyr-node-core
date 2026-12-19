@@ -194,10 +194,48 @@ config NODE_DIAG
 	depends on WIFI && HWINFO
 
 config NODE_MQTT
-	bool "MQTT and Home Assistant (not implemented yet)"
+	bool "MQTT and Home Assistant Discovery"
+	depends on NET_IPV4 && NET_TCP && DNS_RESOLVER
+	select MQTT_LIB
+	select NET_CONNECTION_MANAGER
+	select ZVFS_EVENTFD
 	help
-	  Placeholder: the real code comes with ISSUE-0007. Until then the
-	  module's MQTT seams are no-ops.
+	  MQTT 3.1.1 client to the broker of the MQTT tab (thread, watchdog,
+	  last will, reconnect back-off 5..60 s) with Home Assistant Discovery:
+	  diagnostic sensors, Restart button, Firmware update entity and the
+	  Application's NODE_ENTITY_DEFINE entities (<node/mqtt.h>). A new
+	  image is confirmed on the first broker connection. Applications set
+	  it in prj.conf with NODE_RELEASE_URL, NODE_RELEASE_TITLE and
+	  NODE_DEVICE_MODEL; it selects what it needs (no extra snippet).
+
+if NODE_MQTT
+
+config NODE_RELEASE_URL
+	string "Release page (Firmware entity release_url)"
+	default ""
+	help
+	  e.g. https://github.com/grzegorz-grzeda/zephyr-ha-led/releases.
+	  Required, at most 125 characters.
+
+config NODE_RELEASE_TITLE
+	string "Firmware entity title"
+	default ""
+	help
+	  e.g. zephyr-ha-led. Required, at most 47 characters.
+
+config NODE_DEVICE_MODEL
+	string "Home Assistant device model"
+	default ""
+	help
+	  e.g. nanoESP32-C6. Required, at most 47 characters. The device name
+	  is "<NODE_PRODUCT_NAME> <Device ID>".
+
+# The MQTT thread's wake-up eventfd.
+config ZVFS_EVENTFD_ADD_SIZE_NODE_MQTT
+	int
+	default 1
+
+endif # NODE_MQTT
 
 module = NODE
 module-str = node

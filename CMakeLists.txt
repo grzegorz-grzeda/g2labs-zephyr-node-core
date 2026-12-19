@@ -46,6 +46,10 @@ if(CONFIG_NODE)
 		src/node.c
 	)
 	zephyr_library_sources_ifdef(CONFIG_NODE_WEB_PAGE src/node_web_page.c)
+	# Pure MQTT seams (no kernel), always: unit tested in tests/mqtt without the client, and
+	# <node/mqtt.h> links with CONFIG_NODE_MQTT=n (tests/mqtt_off); unused code is dropped.
+	zephyr_library_sources(src/node_mqtt_fmt.c)
+	zephyr_library_sources_ifdef(CONFIG_NODE_MQTT src/node_mqtt.c)
 	zephyr_library_sources_ifdef(CONFIG_NODE_WIFI src/node_wifi.c src/node_provision.c)
 	zephyr_library_sources_ifdef(CONFIG_NODE_BUTTON src/node_button.c)
 	zephyr_library_sources_ifdef(CONFIG_NODE_CLOCK src/node_clock.c)
@@ -55,6 +59,8 @@ if(CONFIG_NODE)
 	zephyr_library_sources_ifdef(CONFIG_NODE_FOTA_HTTP src/node_fota.c)
 	zephyr_library_sources_ifdef(CONFIG_NODE_FOTA_SMP src/node_smp.c)
 	zephyr_linker_sources(SECTIONS src/node_fields.ld)
+	# Always: the <node/mqtt.h> macros emit their entries with or without CONFIG_NODE_MQTT.
+	zephyr_linker_sources(SECTIONS src/node_mqtt.ld)
 	if(CONFIG_NODE_WEB)
 		zephyr_library_sources(src/node_web.c)
 		# The HTTP service's resources live in an iterable section named after it.

@@ -44,6 +44,11 @@ jobs:
       - name: Sample uses the module
         run: grep -q '^CONFIG_NODE=y' build/minimal/zephyr/.config
 
+      - name: "Build samples/minimal with MQTT (mqtt.conf)"
+        run: |
+          west build -b "$BOARD" --sysbuild g2labs-zephyr-node-core/samples/minimal -d build-mqtt -- -DEXTRA_CONF_FILE=mqtt.conf
+          grep -q '^CONFIG_NODE_MQTT=y' build-mqtt/minimal/zephyr/.config
+
   test:
     # Unit tests (tests/unit) on native_sim, host gcc.
     runs-on: ubuntu-24.04

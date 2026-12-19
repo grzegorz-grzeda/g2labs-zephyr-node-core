@@ -53,13 +53,60 @@ Prerequisites: a `VERSION` file in the Application, and the signing key in its `
 
 Headers live under `<node/...>`. Application hooks (`node_app_button_short()`, `node_app_factory_armed()`, `node_app_pre_reboot()`, `node_app_diag_extra()`) have weak defaults; define the ones you need.
 
+## MQTT and Home Assistant
+
+Turn it on in the Application's `prj.conf`; `CONFIG_NODE_MQTT` selects what it needs (`MQTT_LIB`, `NET_CONNECTION_MANAGER`, `ZVFS_EVENTFD`), so there is no second snippet and no ordering against `node-core`:
+
+```
+CONFIG_NODE_MQTT=y
+CONFIG_NODE_RELEASE_URL="https://github.com/grzegorz-grzeda/zephyr-ha-led/releases"
+CONFIG_NODE_RELEASE_TITLE="zephyr-ha-led"
+CONFIG_NODE_DEVICE_MODEL="nanoESP32-C6"
+```
+
+The device is named `<CONFIG_NODE_PRODUCT_NAME> <Device ID>`, `unique_id` values are `<CONFIG_NODE_UID_PREFIX>_<Device ID>_<suffix>`, the client id is `<CONFIG_NODE_HOST_PREFIX>-<Device ID>` and `<base>` is `<topic prefix>/<Device ID>`. The core publishes the Firmware update entity, the Restart button, six diagnostic sensors, `<base>/status`, `<base>/diag` and `<base>/version`, handles `<base>/restart` and `<base>/update/install`, and confirms a new image on the first broker connection. `host`, `port`, `user` and the topic and discovery prefixes apply after a restart, as in zled (flagged `NODE_FF_REBOOT`); the password is read for each connection. Without `CONFIG_NODE_FOTA_HTTP` the Firmware entity cannot install; without `CONFIG_NODE_DIAG` the diagnostic sensors are left out.
+
+Application entities and topics (`<node/mqtt.h>`; all ordered by id):
+
+```c
+#include <node/mqtt.h>
+
+/* Discovery from a descriptor (layout of water-meter's publish_entity()) */
+NODE_ENTITY_DEFINE(a10_relay1, .component = "switch", .suffix = "relay1", .name = "Relay 1",
+		   .cmd = "relay/1/set", .state = "relay/1/state");
+
+/* Commands: <base>/relay/+/set, handled in the MQTT thread */
+static void on_relay(const char *topic, const char *payload, size_t len) { /* ... */ }
+NODE_MQTT_SUB_DEFINE(relay_set, "relay/+/set", on_relay);
+
+/* State: called on every connection and after node_mqtt_dirty(&relays) from any thread */
+static int publish_relays(void) { return node_mqtt_publish("relay/1/state", "ON", true); }
+NODE_MQTT_PUBLISHER_DEFINE(relays, publish_relays);
+
+/* Entities the descriptor cannot express: raw JSON (zled's light) */
+static int light_disc(struct node_mqtt_disc *d)
+{
+	snprintf(d->buf, d->len, "{...,\"device\":%s}", node_mqtt_disc_device(d, true));
+	return node_mqtt_disc_publish(d, "light", "", d->buf);
+}
+NODE_MQTT_DISCOVERY_DEFINE(a00_light, light_disc);
+```
+
+- `full_device = true` on one descriptor puts the full device block there; otherwise a hook asking for it (`node_mqtt_disc_device(d, true)`, or `node_mqtt_disc_entity()` with a flagged descriptor) gets it, else the Firmware entity.
+- `node_mqtt_dirty()` may be called from any thread, not from an ISR.
+- `node_mqtt_publish()` works only in the MQTT thread (publishers, handlers, hooks): elsewhere it returns `-EPERM`. Use `node_mqtt_dirty()` to get there.
+- `node_mqtt_number()` parses HA's numbers ("300", "300.0"); handlers get the payload NUL-terminated, at most 255 bytes.
+- Without `CONFIG_NODE_MQTT` the macros still compile and link (their entries stay unused), `node_mqtt_dirty()` does nothing and `node_mqtt_publish()`, `node_mqtt_disc_publish()`, `node_mqtt_disc_entity()` return `-ENOTSUP`.
+
+`samples/minimal` shows it: `west build ... samples/minimal -- -DEXTRA_CONF_FILE=mqtt.conf`.
+
 ## Layout
 
 - `zephyr/module.yml`, `Kconfig` (menu `NODE`), `CMakeLists.txt`: the module.
 - `include/node/`: public headers. `src/`: sources.
 - `snippets/node-core`: Zephyr configuration the core needs.
 - `samples/minimal`: smallest Application, built for `esp32c6_devkitc/esp32c6/hpcore` with MCUboot.
-- `tests/unit`: ztest on `native_sim`.
+- `tests/unit`, `tests/web`, `tests/mqtt`: ztest on `native_sim`.
 
 Build, test, flash and release: [docs/agents/development.md](docs/agents/development.md). Security: [SECURITY.md](SECURITY.md).
 
