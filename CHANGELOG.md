@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-19
+
 ### Added
 
 - Design docs: SPEC-0001 (extract the Node core from zled), SPEC-0002 (authenticated SMP, draft), ADR-0001 to ADR-0003, architecture overview, ISSUE-0001 to ISSUE-0011.
