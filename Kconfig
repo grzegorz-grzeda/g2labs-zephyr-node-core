@@ -188,6 +188,11 @@ config NODE_SMP_SETTINGS
 config MCUMGR_TRANSPORT_WORKQUEUE_STACK_SIZE
 	default 4096 if NODE_FOTA_SMP
 
+# zled's value. The write path on the Zephyr pin does not check it (the value is read straight
+# from the request), but SMP clients read it as the size limit: keep it at the Field limit.
+config MCUMGR_GRP_SETTINGS_VALUE_LEN
+	default 128 if NODE_SMP_SETTINGS
+
 config NODE_DIAG
 	bool "Diagnostics (node_diag_json)"
 	default y if WIFI && HWINFO

@@ -31,6 +31,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- `CONFIG_MCUMGR_GRP_SETTINGS_VALUE_LEN` defaults to 128 again with `NODE_SMP_SETTINGS` (zled's value, the Field limit), as SMP clients read it as the value size limit (ISSUE-0009 review).
+
 - MQTT reconnects with back-off 5, 10, 20, 40, 60 s (zled: fixed 5 s): the first attempt at once, a reset only after a connection whose Discovery succeeded, never sooner than 5 s after an attempt even when the network comes up. MQTT: `host`, `port`, `user` and the prefixes apply after a restart (as zled, flagged `NODE_FF_REBOOT`); the password is read for each connection. The Firmware entity carries `json_attributes_topic`/`json_attributes_template` with the module version (`node_core`, SPEC-0001 D8); otherwise the base Discovery is zled's. `node_mqtt_number()` refuses fractions like "300.5" that zled's `whole_number()` truncated (ISSUE-0007).
 - The MQTT thread copies the password from its Field for each CONNECT and wipes that copy and its transmit buffer right after (the Field storage itself stays in RAM; the network stack's TX buffers may hold the sent CONNECT until reused) (ISSUE-0007).
 - Without `CONFIG_NODE_FOTA_HTTP` the Firmware entity has no `command_topic`/`payload_install`; without `CONFIG_NODE_DIAG` the diagnostic sensors and `<base>/diag` are left out (ISSUE-0007).
