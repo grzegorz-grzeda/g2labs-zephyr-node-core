@@ -147,6 +147,21 @@ ZTEST(node_config, test_load_clamps_out_of_range_values)
 	zassert_equal(test_app.relay1_auto, 86400);
 }
 
+/* ISSUE-0009 gap: zled's max_bri stored as "300" (uint8 storage, max 100) loads as 100. */
+ZTEST(node_config, test_load_clamps_value_beyond_storage_type)
+{
+	save_raw("app/max_bri", "300");
+	save_raw("app/t_offset", "-40000");
+	save_raw("app/port", "4294967296");
+	test_app.max_bri = 42; /* the default is 100 = max: make a refused load visible */
+
+	zassert_ok(settings_load());
+
+	zassert_equal(test_app.max_bri, 100, "not 44 (wrapped) and not kept");
+	zassert_equal(test_app.t_offset, -100);
+	zassert_equal(node_cfg.port, 65535);
+}
+
 ZTEST(node_config, test_load_keeps_default_for_invalid_values)
 {
 	save_raw("app/lpr", "0");          /* NODE_FF_LOAD_IGNORE: out of range ignored */

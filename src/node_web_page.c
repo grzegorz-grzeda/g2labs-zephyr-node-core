@@ -55,7 +55,7 @@ static char api_token[33]; /* 32 hex characters, "" = API off */
  * Rank 2: after the Application groups in the section, so the core and Application groups
  * before it keep their order; the page puts the Access tab last anyway.
  */
-Z_NODE_FIELDS_DEFINE(2_, g90_access, "Access", "This page", 0,
+Z_NODE_FIELDS_DEFINE(2_, g90_access, "Access", "This page", 0, NULL,
 		     {.key = "admin",
 		      .label = "Admin password",
 		      .hint = "User \"" ADMIN_USER "\", at least 8 characters. Sent unencrypted "
@@ -501,6 +501,9 @@ static void render_group(struct node_html *out, const struct node_field_group *g
 	puts_raw(out, "<div class=c>");
 	if (g->title) {
 		node_html_printf(out, "<h2>%s</h2>", g->title);
+	}
+	if (g->note != NULL) {
+		g->note(out);
 	}
 	if (grid) {
 		puts_raw(out, "<div class=g>");

@@ -69,6 +69,9 @@ BUILD_ASSERT(sizeof(APP_VERSION_TEXT) - 1 <= 30, "Application version: at most 3
 BUILD_ASSERT(sizeof(node_cfg.prefix) - 1 <= 31 && sizeof(node_cfg.discovery) - 1 <= 31,
 	     "topic and discovery prefix: at most 31 chars");
 BUILD_ASSERT(NODE_MQTT_PAYLOAD_MAX >= NODE_DIAG_JSON_MAX);
+/* node_mqtt_disc_base()/_uid() text: "<prefix 31>/<id 12>", "<uid prefix 15>_<id 12>". */
+BUILD_ASSERT(sizeof(((struct node_mqtt_disc *)0)->base_text) >= 31 + 1 + 12 + 1);
+BUILD_ASSERT(sizeof(((struct node_mqtt_disc *)0)->uid_text) >= 15 + 1 + 12 + 1);
 
 #define POLL_MS  1000
 #define DIAG_MS  60000

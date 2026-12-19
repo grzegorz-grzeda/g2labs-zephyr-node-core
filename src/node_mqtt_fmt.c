@@ -566,3 +566,25 @@ int node_mqtt_disc_entity(struct node_mqtt_disc *d, const struct node_entity *e)
 	}
 	return rc < 0 ? rc : 0;
 }
+
+const char *node_mqtt_disc_base(struct node_mqtt_disc *d)
+{
+	if (d == NULL || d->names == NULL ||
+	    node_mqtt_fmt_base(d->base_text, sizeof(d->base_text), d->names->prefix,
+			       d->names->id) < 0) {
+		return "";
+	}
+	return d->base_text;
+}
+
+const char *node_mqtt_disc_uid(struct node_mqtt_disc *d)
+{
+	struct out o;
+
+	if (d == NULL || d->names == NULL) {
+		return "";
+	}
+	o = (struct out){d->uid_text, sizeof(d->uid_text)};
+	put(&o, "%s_%s", d->names->uid, d->names->id);
+	return done(&o) < 0 ? "" : d->uid_text;
+}

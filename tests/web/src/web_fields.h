@@ -29,6 +29,9 @@ struct web_app_cfg {
 	char apikey[33];  /* SECRET without NODE_FF_KEEP_EMPTY: empty form value clears it */
 	uint32_t relay1_auto; /* UINT 0..86400, own group with NODE_FG_GRID */
 	uint16_t hidden;  /* UINT in a group with tab NULL: not on the page */
+	uint16_t th_interval; /* UINT 10..3600, grid card with a note (zled's sensor card) */
+	uint8_t note_a;   /* UINT 0..9, plain card with a note */
+	uint8_t note_b;   /* UINT 0..9, card whose note writes nothing */
 };
 
 extern struct web_app_cfg web_app;
@@ -45,6 +48,9 @@ void web_clear(const char *key);
 #define SECRET_MQTT  "Mq77-secret!"
 #define SECRET_ADMIN "Adm1n-secret"
 #define SECRET_TOKEN "0123456789abcdef0123456789abcdef"
+
+/* Times the card note callbacks ran (sensor, plain, empty). */
+extern int web_note_calls;
 
 /* Times the fx_reverse render callback ran. */
 extern int web_fx_render_calls;

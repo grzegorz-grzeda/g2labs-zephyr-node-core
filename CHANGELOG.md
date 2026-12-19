@@ -26,6 +26,9 @@ All notable changes to this project are documented here. The format follows [Kee
 - A line in `VERSION` that names a key (`VERSION_MAJOR`, ..., `EXTRAVERSION`) but is not `KEY = value` fails the CMake step (`FATAL_ERROR`), as in `scripts/release_check.py` (ISSUE-0008).
 - `SECURITY.md`: fixes go to the latest `0.MINOR` only, private vulnerability reporting with acknowledgement within 7 days, which reports belong here; README "Security" gives the link text for Applications' `SECURITY.md`. `docs/agents/development.md` "SBOM": how an Application's `west spdx` lists the module (sources and deps packages, version = module commit).
 
+- `node_mqtt_disc_base()` / `node_mqtt_disc_uid()` for raw Discovery hooks: `<topic prefix>/<Device ID>` and `<uid prefix>_<Device ID>`, kept in the hook's own `struct node_mqtt_disc` ("" without an MQTT client); zled's light hook can be written with them (ISSUE-0009 API gap).
+- Card notes on the Configuration page: `NODE_FIELDS_DEFINE_NOTE` (`struct node_field_group.note`), called once per render right after the card title, before the grid or the first Field (zled's "SHT3x found.", ISSUE-0009 API gap).
+
 ### Changed
 
 - MQTT reconnects with back-off 5, 10, 20, 40, 60 s (zled: fixed 5 s): the first attempt at once, a reset only after a connection whose Discovery succeeded, never sooner than 5 s after an attempt even when the network comes up. MQTT: `host`, `port`, `user` and the prefixes apply after a restart (as zled, flagged `NODE_FF_REBOOT`); the password is read for each connection. The Firmware entity carries `json_attributes_topic`/`json_attributes_template` with the module version (`node_core`, SPEC-0001 D8); otherwise the base Discovery is zled's. `node_mqtt_number()` refuses fractions like "300.5" that zled's `whole_number()` truncated (ISSUE-0007).

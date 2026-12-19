@@ -13,6 +13,7 @@
 
 struct web_app_cfg web_app;
 int web_fx_render_calls;
+int web_note_calls;
 
 static const char *const boot_choices[] = {"off", "on", "last"};
 static const char *const mode_choices[] = {"off", "on"};
@@ -133,6 +134,38 @@ NODE_FIELDS_DEFINE_EX(app_g55_relay, "Light", "Relay 1", NODE_FG_GRID,
 		       .min = 0,
 		       .max = 86400});
 
+/* zled web.c:355-365: the sensor card says whether the SHT3x answered at boot. */
+static void sensor_note(struct node_html *out)
+{
+	web_note_calls++;
+	node_html_printf(out, "<p>SHT3x found.</p>");
+}
+
+NODE_FIELDS_DEFINE_NOTE(app_g57_sensor, "Light", "Temperature and humidity", NODE_FG_GRID,
+			sensor_note,
+			NODE_FIELD_UINT("th_interval", "Read every (s)", web_app.th_interval, 10,
+					3600, 0));
+
+/* A one-column card with a note. */
+static void plain_note(struct node_html *out)
+{
+	web_note_calls++;
+	node_html_printf(out, "<p>Plain note.</p>");
+}
+
+NODE_FIELDS_DEFINE_NOTE(app_g58_note, "Light", "Noted", 0, plain_note,
+			NODE_FIELD_UINT("note_a", "Note A", web_app.note_a, 0, 9, 0));
+
+/* A note that has nothing to say this time: the card is as without a note. */
+static void empty_note(struct node_html *out)
+{
+	ARG_UNUSED(out);
+	web_note_calls++;
+}
+
+NODE_FIELDS_DEFINE_NOTE(app_g59_empty, "Light", "Quiet", 0, empty_note,
+			NODE_FIELD_UINT("note_b", "Note B", web_app.note_b, 0, 9, 0));
+
 /* A Field set only over the shell/SMP: no tab, so not on the page, not validated, not saved. */
 NODE_FIELDS_DEFINE(app_g70_hidden, NULL, NULL,
 		   NODE_FIELD_UINT("hidden", "Hidden", web_app.hidden, 1, 1000, 0));
@@ -158,7 +191,8 @@ void web_reset(void)
 {
 	web_app = (struct web_app_cfg){
 		.max_bri = 80, .t_offset = -15, .led_boot = 2, .fx_reverse = false, .mode = 1,
-		.lpr = 100000, .offset = 0, .big = 7, .relay1_auto = 0, .hidden = 3};
+		.lpr = 100000, .offset = 0, .big = 7, .relay1_auto = 0, .hidden = 3,
+		.th_interval = 60, .note_a = 1, .note_b = 2};
 	web_set("host", "homeassistant.local");
 	web_set("port", "1883");
 	web_clear("user");
@@ -172,6 +206,7 @@ void web_reset(void)
 	web_clear("api_token");
 	web_set("apikey", "stored-key");
 	web_fx_render_calls = 0;
+	web_note_calls = 0;
 }
 
 /* The valid base form, in page order; the admin password field is empty (keep). */
@@ -195,6 +230,9 @@ static const char *const base[][2] = {
 	{"big", "7"},
 	{"apikey", "k3y-value"},
 	{"relay1_auto", "0"},
+	{"th_interval", "60"},
+	{"note_a", "1"},
+	{"note_b", "2"},
 	{"ntp", "pool.ntp.org"},
 	{"tz", "CET-1CEST,M3.5.0,M10.5.0/3"},
 	{"fw_url", "http://ha.lan/local/zled.bin"},
@@ -204,7 +242,8 @@ static const char *const base[][2] = {
 const char *const web_form_keys[] = {
 	"ssid",   "wpass", "host",   "port",        "user", "mpass", "prefix",
 	"discovery", "max_bri", "t_offset", "led_boot", "fx_reverse", "mode", "lpr",
-	"offset", "big",   "apikey", "relay1_auto", "ntp",  "tz",    "fw_url",
+	"offset", "big",   "apikey", "relay1_auto", "th_interval", "note_a", "note_b",
+	"ntp",  "tz",    "fw_url",
 	"admin",  NULL,
 };
 

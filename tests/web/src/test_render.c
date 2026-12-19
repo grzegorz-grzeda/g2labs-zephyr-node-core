@@ -652,6 +652,45 @@ ZTEST(web_page, test_application_grid_card_matches_zled_relay)
 		     "second card of the Light tab");
 }
 
+/* ---- card notes (ISSUE-0009 gap): zled web.c:355-365 ---- */
+
+ZTEST(web_page, test_card_note_sits_between_title_and_grid)
+{
+	const char *p = page();
+	size_t card = at(p, "<div class=c><h2>Temperature and humidity</h2><p>SHT3x found.</p>"
+			    "<div class=g><label>Read every (s)<input type=number "
+			    "name=th_interval min=10 max=3600 value=60></label></div></div>");
+
+	zassert_true(at(p, "<h2>Relay 1</h2>") < card && card < at(p, "<section id=p4 data-t=4>"),
+		     "after the relay card on the Light tab");
+}
+
+ZTEST(web_page, test_card_note_sits_before_the_first_field_without_grid)
+{
+	const char *p = page();
+
+	has(p, "<div class=c><h2>Noted</h2><p>Plain note.</p><label>Note A<input type=number "
+	       "name=note_a min=0 max=9 value=1></label></div>");
+}
+
+ZTEST(web_page, test_note_that_writes_nothing_leaves_the_card_unchanged)
+{
+	const char *p = page();
+
+	has(p, "<div class=c><h2>Quiet</h2><label>Note B<input type=number name=note_b min=0 "
+	       "max=9 value=2></label></div>");
+	zassert_equal(web_note_calls, 3, "each note runs once per page: %d", web_note_calls);
+}
+
+ZTEST(web_page, test_cards_without_a_note_are_unchanged)
+{
+	const char *p = page();
+
+	has(p, "<div class=c><h2>Light</h2><label>Maximum output<input type=number name=max_bri");
+	has(p, "<div class=c><h2>Relay 1</h2><div class=g><label>Auto-off (s)");
+	has(p, "<div class=c><h2>Topics</h2><label>Topic prefix");
+}
+
 ZTEST(web_page, test_tabless_group_not_rendered)
 {
 	const char *p = page();

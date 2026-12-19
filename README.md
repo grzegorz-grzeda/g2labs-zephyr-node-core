@@ -53,6 +53,21 @@ Prerequisites: a `VERSION` file in the Application, and the signing key in its `
 
 Headers live under `<node/...>`. Application hooks (`node_app_button_short()`, `node_app_factory_armed()`, `node_app_pre_reboot()`, `node_app_diag_extra()`) have weak defaults; define the ones you need.
 
+## Configuration page: card notes
+
+`NODE_FIELDS_DEFINE_NOTE(id, tab, title, flags, note, fields...)` is `NODE_FIELDS_DEFINE_EX` with a card note: the page calls `note(out)` once per render, right after the card's `</h2>`, before the grid or the first Field (zled's "SHT3x found."). Write with `node_html_printf()`; writing nothing leaves the card unchanged.
+
+```c
+static void sensor_note(struct node_html *out)
+{
+	node_html_printf(out, "<p>%s</p>", sht3x_present() ? "SHT3x found." : "No SHT3x.");
+}
+
+NODE_FIELDS_DEFINE_NOTE(app_g70_climate, "Light", "Temperature and humidity", NODE_FG_GRID,
+			sensor_note, NODE_FIELD_UINT("th_interval", "Read every (s)", cfg.th_s, 10,
+						     3600, 0));
+```
+
 ## MQTT and Home Assistant
 
 Turn it on in the Application's `prj.conf`; `CONFIG_NODE_MQTT` selects what it needs (`MQTT_LIB`, `NET_CONNECTION_MANAGER`, `ZVFS_EVENTFD`), so there is no second snippet and no ordering against `node-core`:
@@ -86,7 +101,11 @@ NODE_MQTT_PUBLISHER_DEFINE(relays, publish_relays);
 /* Entities the descriptor cannot express: raw JSON (zled's light) */
 static int light_disc(struct node_mqtt_disc *d)
 {
-	snprintf(d->buf, d->len, "{...,\"device\":%s}", node_mqtt_disc_device(d, true));
+	const char *base = node_mqtt_disc_base(d); /* "<topic prefix>/<Device ID>" */
+	const char *uid = node_mqtt_disc_uid(d);   /* "<uid prefix>_<Device ID>" */
+
+	snprintf(d->buf, d->len, "{\"unique_id\":\"%s\",\"command_topic\":\"%s/set\",...,"
+		 "\"device\":%s}", uid, base, node_mqtt_disc_device(d, true));
 	return node_mqtt_disc_publish(d, "light", "", d->buf);
 }
 NODE_MQTT_DISCOVERY_DEFINE(a00_light, light_disc);

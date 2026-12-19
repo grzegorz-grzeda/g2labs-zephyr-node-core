@@ -130,6 +130,22 @@ static const char *const z_diag_json[6] = {
 /* mqtt_ha.c:816 light topic: object id without suffix; unique_id "zled_<id>" (:147) */
 #define Z_LIGHT_TOPIC "homeassistant/light/zled_404cca57c89c/config"
 
+/*
+ * mqtt_ha.c:134-154 publish_discovery(): the light, effect_list = led.c:61-66 fx_names (23), the
+ * full device block. Topic :816 (Z_LIGHT_TOPIC).
+ */
+#define Z_LIGHT_EFFECTS                                                                            \
+	"\"None\",\"Rainbow\",\"Breathe\",\"Chase\",\"Fire\",\"Candle\",\"Strobe\",\"Twinkle\","     \
+	"\"Comet\",\"Theater\",\"Scanner\",\"Wipe\",\"Meteor rain\",\"Color cycle\",\"Aurora\","    \
+	"\"Gradient\",\"Lava\",\"Sunrise\",\"Sunset\",\"Police\",\"Sparkle\",\"Heartbeat\","       \
+	"\"Progress\""
+#define Z_LIGHT_JSON                                                                               \
+	"{\"name\":null,\"unique_id\":\"zled_404cca57c89c\",\"schema\":\"json\","               \
+	"\"command_topic\":\"zled/404cca57c89c/set\",\"state_topic\":"                          \
+	"\"zled/404cca57c89c/state\",\"availability_topic\":\"zled/404cca57c89c/status\","      \
+	"\"brightness\":true,\"supported_color_modes\":[\"rgb\"],\"effect\":true,"              \
+	"\"effect_list\":[" Z_LIGHT_EFFECTS "],\"device\":" Z_DEVICE_FULL "}"
+
 /* mqtt_ha.c:409-414 */
 #define Z_VERSION_IDLE "{\"installed_version\":\"0.20.1\",\"in_progress\":false}"
 #define Z_VERSION_42                                                                               \

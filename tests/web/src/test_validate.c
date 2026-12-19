@@ -242,7 +242,7 @@ static int plan(void)
 static const char *const plain[] = {
 	"host", "port", "user", "prefix", "discovery", "fw_url", "ntp", "tz",
 	"max_bri", "t_offset", "led_boot", "fx_reverse", "mode", "lpr", "offset", "big",
-	"relay1_auto",
+	"relay1_auto", "th_interval", "note_a", "note_b",
 };
 
 ZTEST(web_save, test_plan_holds_every_plain_field_canonical)

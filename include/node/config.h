@@ -67,6 +67,8 @@ struct node_field {
 
 #define NODE_FG_GRID BIT(0) /* the card lays its Fields out in two columns */
 
+struct node_html;
+
 struct node_field_group {
 	/* "MQTT", "Firmware", "Time", "Access" or an Application tab; NULL: not on the page */
 	const char *tab;
@@ -74,6 +76,12 @@ struct node_field_group {
 	const struct node_field *fields;
 	size_t count;
 	uint8_t flags; /* NODE_FG_* */
+	/*
+	 * Optional card note (NULL: none): writes HTML right after the card's <h2> title, before
+	 * the Fields, e.g. zled's "<p>SHT3x found.</p>". Runs while the page renders. Raw HTML: use
+	 * node_html_esc() for non-constant text.
+	 */
+	void (*note)(struct node_html *out);
 };
 
 /*
@@ -159,7 +167,7 @@ struct node_field_group {
  * Defines a group; `_rank` 0 = core, 1 = Application, 2 = core after the Application groups
  * (internal, see NODE_FIELDS_DEFINE). `_flags`: NODE_FG_*.
  */
-#define Z_NODE_FIELDS_DEFINE(_rank, _id, _tab, _title, _flags, ...)                                \
+#define Z_NODE_FIELDS_DEFINE(_rank, _id, _tab, _title, _flags, _note, ...)                        \
 	static const struct node_field _CONCAT(_id, _fields)[] = {__VA_ARGS__};                    \
 	const STRUCT_SECTION_ITERABLE(node_field_group,                                            \
 				      _CONCAT(_CONCAT(node_fg_, _rank), _id)) = {                  \
@@ -168,6 +176,7 @@ struct node_field_group {
 		.fields = _CONCAT(_id, _fields),                                                   \
 		.count = ARRAY_SIZE(_CONCAT(_id, _fields)),                                        \
 		.flags = (_flags),                                                                 \
+		.note = (_note),                                                                   \
 	}
 
 /*
@@ -176,11 +185,20 @@ struct node_field_group {
  * (app_g50_light before app_g60_relays, ...). Keys must be unique across all groups.
  */
 #define NODE_FIELDS_DEFINE(_id, _tab, _title, ...)                                                 \
-	Z_NODE_FIELDS_DEFINE(1_, _id, _tab, _title, 0, __VA_ARGS__)
+	Z_NODE_FIELDS_DEFINE(1_, _id, _tab, _title, 0, NULL, __VA_ARGS__)
+
+/*
+ * NODE_FIELDS_DEFINE_EX with a card note: the page calls _note(out) once per render, right after
+ * the card's </h2> and before the grid or the first Field (zled's "<p>SHT3x found.</p>"). It runs
+ * in the HTTP server thread: keep it short; writing nothing leaves the card unchanged. Raw HTML:
+ * use node_html_esc() for non-constant text.
+ */
+#define NODE_FIELDS_DEFINE_NOTE(_id, _tab, _title, _flags, _note, ...)                             \
+	Z_NODE_FIELDS_DEFINE(1_, _id, _tab, _title, _flags, _note, __VA_ARGS__)
 
 /* NODE_FIELDS_DEFINE with group flags (NODE_FG_GRID: two-column card). */
 #define NODE_FIELDS_DEFINE_EX(_id, _tab, _title, _flags, ...)                                      \
-	Z_NODE_FIELDS_DEFINE(1_, _id, _tab, _title, _flags, __VA_ARGS__)
+	Z_NODE_FIELDS_DEFINE(1_, _id, _tab, _title, _flags, NULL, __VA_ARGS__)
 
 /* Core Fields (defaults from Kconfig, menu NODE). */
 struct node_config {

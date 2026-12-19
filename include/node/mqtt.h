@@ -68,6 +68,12 @@ struct node_mqtt_disc {
 	/* internal: names of the Node and the retained publish of a whole Discovery topic */
 	const struct node_mqtt_names *names;
 	int (*publish)(struct node_mqtt_disc *d, const char *topic, const char *json);
+	/*
+	 * internal: node_mqtt_disc_base()/_uid() text, per context (no shared buffer). Sizes from
+	 * the build limits: prefix 31 + '/' + Device ID 12; uid prefix 15 + '_' + Device ID 12.
+	 */
+	char base_text[48];
+	char uid_text[32];
 };
 
 struct node_mqtt_discovery {
@@ -96,6 +102,14 @@ int node_mqtt_disc_publish(struct node_mqtt_disc *d, const char *component, cons
  * one). Valid until the next call.
  */
 const char *node_mqtt_disc_device(struct node_mqtt_disc *d, bool full);
+
+/*
+ * For a hook's raw payload: "<topic prefix>/<Device ID>" (the topic base) and "<uid prefix>_<Device
+ * ID>" (unique_id / object id without suffix). "" without an MQTT client (d->names NULL). The
+ * text lives in d itself: valid while d is. disc_base equals node_mqtt_base().
+ */
+const char *node_mqtt_disc_base(struct node_mqtt_disc *d);
+const char *node_mqtt_disc_uid(struct node_mqtt_disc *d);
 
 /*
  * Publishes a descriptor's Discovery from a hook (same output as NODE_ENTITY_DEFINE). It gets the

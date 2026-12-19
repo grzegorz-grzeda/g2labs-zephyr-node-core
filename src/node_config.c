@@ -569,7 +569,7 @@ static int tz_check(const struct node_field *f, const char *text)
  * port, user and the prefixes at node_start() (NODE_FF_REBOOT: the shell says so); the password
  * is read for each connection.
  */
-Z_NODE_FIELDS_DEFINE(0_, g10_mqtt, "MQTT", "MQTT broker", NODE_FG_GRID,
+Z_NODE_FIELDS_DEFINE(0_, g10_mqtt, "MQTT", "MQTT broker", NODE_FG_GRID, NULL,
 		     NODE_FIELD_STR("host", "Host", node_cfg.host,
 				    NODE_FF_REQUIRED | NODE_FF_SMP_WRITABLE | NODE_FF_REBOOT),
 		     NODE_FIELD_UINT("port", "Port", node_cfg.port, 1, 65535,
@@ -578,7 +578,7 @@ Z_NODE_FIELDS_DEFINE(0_, g10_mqtt, "MQTT", "MQTT broker", NODE_FG_GRID,
 				    NODE_FF_SMP_WRITABLE | NODE_FF_REBOOT),
 		     NODE_FIELD_SECRET("pass", "Password", node_cfg.pass, NODE_FF_KEEP_EMPTY));
 
-Z_NODE_FIELDS_DEFINE(0_, g11_topics, "MQTT", "Topics", 0,
+Z_NODE_FIELDS_DEFINE(0_, g11_topics, "MQTT", "Topics", 0, NULL,
 		     {.key = "prefix",
 		      .label = "Topic prefix",
 		      .hint = "The device ID is appended: prefix/<id>/…",
@@ -590,7 +590,7 @@ Z_NODE_FIELDS_DEFINE(0_, g11_topics, "MQTT", "Topics", 0,
 				    node_cfg.discovery,
 				    NODE_FF_REQUIRED | NODE_FF_SMP_WRITABLE | NODE_FF_REBOOT));
 
-Z_NODE_FIELDS_DEFINE(0_, g20_firmware, "Firmware", "Firmware update", 0,
+Z_NODE_FIELDS_DEFINE(0_, g20_firmware, "Firmware", "Firmware update", 0, NULL,
 		     {.key = "fw_url",
 		      .label = "Image URL",
 		      .hint = "Plain http://, e.g. Home Assistant's /local/. Used by Install in "
@@ -600,7 +600,7 @@ Z_NODE_FIELDS_DEFINE(0_, g20_firmware, "Firmware", "Firmware update", 0,
 		      .type = NODE_FT_STR,
 		      .flags = NODE_FF_SMP_WRITABLE});
 
-Z_NODE_FIELDS_DEFINE(0_, g30_time, "Time", "Clock", NODE_FG_GRID,
+Z_NODE_FIELDS_DEFINE(0_, g30_time, "Time", "Clock", NODE_FG_GRID, NULL,
 		     {.key = "ntp",
 		      .label = "NTP server",
 		      .hint = "Asked when the router offers none by DHCP. Empty: the router's only.",

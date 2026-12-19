@@ -7,6 +7,7 @@
  * <node/mqtt.h> still builds and links when the Application turns MQTT off. Build only.
  */
 
+#include <errno.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <zephyr/sys/iterable_sections.h>
@@ -29,7 +30,13 @@ static const struct node_entity relay_auto = {
 static int light_discovery(struct node_mqtt_disc *d)
 {
 	const char *dev = node_mqtt_disc_device(d, true);
-	int rc = node_mqtt_disc_publish(d, "light", "", dev);
+	int rc;
+
+	/* zled builds its light's raw payload from these two */
+	if (node_mqtt_disc_base(d)[0] == '\0' || node_mqtt_disc_uid(d)[0] == '\0') {
+		return -ENOTSUP;
+	}
+	rc = node_mqtt_disc_publish(d, "light", "", dev);
 
 	return rc < 0 ? rc : node_mqtt_disc_entity(d, &relay_auto);
 }

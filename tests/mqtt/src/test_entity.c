@@ -9,6 +9,7 @@
  */
 
 #include <errno.h>
+#include <stdio.h>
 #include <string.h>
 #include <zephyr/ztest.h>
 #include <node/mqtt.h>
@@ -243,4 +244,56 @@ ZTEST(mqtt_entity, test_hook_entity_short_when_an_entity_has_the_full_block)
 	zassert_equal(pubs, 1);
 	zassert_str_equal(pub_topic, W_TOTAL_TOPIC);
 	zassert_not_null(strstr(pub_json, "\"device\":" W_DEVICE_SHORT "}"));
+}
+
+/* ---- raw hook helpers: zled's light from node_mqtt_disc_base/uid (ISSUE-0009 gap) ---- */
+
+ZTEST(mqtt_entity, test_disc_base_and_uid_come_from_the_names)
+{
+	struct node_mqtt_disc d = hook_ctx(&zled_names, false);
+
+	zassert_str_equal(node_mqtt_disc_base(&d), Z_BASE);
+	zassert_str_equal(node_mqtt_disc_uid(&d), "zled_" G_ID);
+	d = hook_ctx(&wmeter_names, false);
+	zassert_str_equal(node_mqtt_disc_base(&d), "wmeter/" G_ID);
+	zassert_str_equal(node_mqtt_disc_uid(&d), "wmeter_" G_ID);
+}
+
+ZTEST(mqtt_entity, test_disc_base_and_uid_are_empty_without_a_client)
+{
+	struct node_mqtt_disc d = {0};
+
+	zassert_not_null(node_mqtt_disc_base(&d));
+	zassert_str_equal(node_mqtt_disc_base(&d), "");
+	zassert_str_equal(node_mqtt_disc_uid(&d), "");
+}
+
+/* zled's light hook as the migrated Application writes it (mqtt_ha.c:146-154 layout). */
+static int zled_light_hook(struct node_mqtt_disc *d)
+{
+	const char *base = node_mqtt_disc_base(d);
+	const char *uid = node_mqtt_disc_uid(d);
+	int n = snprintf(d->buf, d->len,
+			 "{\"name\":null,\"unique_id\":\"%s\",\"schema\":\"json\","
+			 "\"command_topic\":\"%s/set\",\"state_topic\":\"%s/state\","
+			 "\"availability_topic\":\"%s/status\",\"brightness\":true,"
+			 "\"supported_color_modes\":[\"rgb\"],"
+			 "\"effect\":true,\"effect_list\":[%s],\"device\":%s}",
+			 uid, base, base, base, Z_LIGHT_EFFECTS, node_mqtt_disc_device(d, true));
+
+	if (n < 0 || (size_t)n >= d->len) {
+		return -ENOSPC;
+	}
+	return node_mqtt_disc_publish(d, "light", "", d->buf);
+}
+
+ZTEST(mqtt_entity, test_raw_hook_reproduces_the_zled_light)
+{
+	struct node_mqtt_disc d = hook_ctx(&zled_names, false);
+
+	zassert_ok(zled_light_hook(&d));
+	zassert_equal(pubs, 1);
+	zassert_str_equal(pub_topic, Z_LIGHT_TOPIC);
+	zassert_str_equal(pub_json, Z_LIGHT_JSON);
+	zassert_true(d.full_taken);
 }

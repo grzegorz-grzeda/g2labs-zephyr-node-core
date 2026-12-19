@@ -257,6 +257,39 @@ ZTEST(node_field, test_load_clamps_out_of_range_number_to_nearest_limit)
 	ASSERT_GUARDS();
 }
 
+/* ISSUE-0009 gap: values beyond the storage type clamp on load too, never wrap or stay. */
+ZTEST(node_field, test_load_clamps_value_beyond_uint8_storage_to_max)
+{
+	zassert_ok(node_field_parse(&f_u8, "300", false)); /* 300 & 0xff = 44 if it wrapped */
+	zassert_equal(u8s.v, 100);
+	u8s.v = 50;
+	zassert_ok(node_field_parse(&f_u8, "256", false));
+	zassert_equal(u8s.v, 100);
+	u8s.v = 50;
+	zassert_ok(node_field_parse(&f_u8, "65636", false));
+	zassert_equal(u8s.v, 100);
+	u8s.v = 50;
+	zassert_ok(node_field_parse(&f_u8, "99999999999999999999", false));
+	zassert_equal(u8s.v, 100);
+	ASSERT_GUARDS();
+}
+
+ZTEST(node_field, test_load_clamps_value_beyond_int16_storage_to_limits)
+{
+	zassert_ok(node_field_parse(&f_tenths, "40000", false));
+	zassert_equal(i16s.v, 100);
+	zassert_ok(node_field_parse(&f_tenths, "-40000", false));
+	zassert_equal(i16s.v, -100);
+	ASSERT_GUARDS();
+}
+
+ZTEST(node_field, test_strict_parse_still_rejects_value_beyond_storage)
+{
+	zassert_equal(node_field_parse(&f_u8, "300", true), -ERANGE);
+	zassert_equal(u8s.v, 50, "strict parse leaves the value");
+	ASSERT_GUARDS();
+}
+
 ZTEST(node_field, test_load_ignore_keeps_default_for_out_of_range)
 {
 	u32s.v = 100000;
