@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- An empty optional string setting (e.g. `ntp`, `user`, `fw_url`) keeps "" after a restart: stored as one NUL byte instead of 0 bytes, which NVS treats as a delete. zled 0.20.x reads it as ""; module v0.1.0 (zled 0.21.0) keeps the default and logs "stored value not text" (ISSUE-0012).
+
 ## [0.1.0] - 2026-12-19
 
 ### Added

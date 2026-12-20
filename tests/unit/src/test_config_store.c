@@ -97,10 +97,6 @@ ZTEST(node_config, test_load_reads_settings_written_by_zled)
 	save_raw("app/prefix", "zled");
 	save_raw("app/discovery", "ha");
 	save_raw("app/fw_url", "http://homeassistant.local:8123/local/zled/zephyr-ha-led.signed.bin");
-	/*
-	 * Empty string is a delete on NVS: tracked in ISSUE-0012; restore the "" golden once
-	 * fixed.
-	 */
 	save_raw("app/ntp", "ntp.lan");
 	save_raw("app/tz", "EET-2EEST,M3.5.0/3,M10.5.0/4");
 	save_raw("app/max_bri", "40");
@@ -429,4 +425,91 @@ ZTEST(node_config, test_set_of_a_field_without_hook_calls_no_hook)
 	test_on_change_reset();
 	zassert_ok(node_config_set("max_bri", "50"));
 	zassert_equal(test_on_change.calls, 0);
+}
+
+/*
+ * ISSUE-0012: an empty optional string is stored as one NUL byte, because NVS deletes a key
+ * saved with 0 bytes and the Kconfig default would come back after a restart.
+ */
+ZTEST(node_config, test_empty_optional_string_survives_a_restart)
+{
+	zassert_ok(node_config_set("ntp", ""));
+	zassert_str_equal(node_cfg.ntp, "");
+
+	struct raw r = stored("app/ntp");
+
+	zassert_true(r.found, "app/ntp deleted");
+	zassert_equal(r.len, 1);
+	zassert_equal(r.data[0], '\0');
+
+	node_cfg = test_boot_cfg;
+	test_app_defaults();
+	zassert_ok(settings_load());
+	zassert_str_equal(node_cfg.ntp, "");
+}
+
+/* An empty value over a set one: the old text is gone after a restart too. */
+ZTEST(node_config, test_emptying_a_set_string_survives_a_restart)
+{
+	zassert_ok(node_config_set("ntp", "ntp.lan"));
+	zassert_ok(node_config_set("ntp", ""));
+
+	node_cfg = test_boot_cfg;
+	test_app_defaults();
+	zassert_ok(settings_load());
+	zassert_str_equal(node_cfg.ntp, "");
+}
+
+/* The marker on flash as the module writes it, read by a fresh boot. */
+ZTEST(node_config, test_load_reads_one_nul_byte_as_empty)
+{
+	zassert_ok(settings_save_one("app/ntp", "", 1));
+	zassert_ok(settings_load());
+	zassert_str_equal(node_cfg.ntp, "");
+}
+
+/* What zled wrote for "" (a deleted key) still gives the default (ADR-0003). */
+ZTEST(node_config, test_load_of_a_deleted_key_keeps_the_default)
+{
+	zassert_ok(settings_save_one("app/ntp", "x", 1));
+	zassert_ok(settings_save_one("app/ntp", NULL, 0));
+	zassert_ok(settings_load());
+	zassert_str_equal(node_cfg.ntp, "pool.ntp.org");
+}
+
+/* A REQUIRED string must not become empty through the marker. */
+ZTEST(node_config, test_load_refuses_one_nul_byte_for_a_required_string)
+{
+	zassert_equal(settings_runtime_set("app/host", "", 1), -EINVAL);
+	zassert_str_equal(node_cfg.host, "homeassistant.local");
+}
+
+/* Only exactly one NUL is the marker; numbers never take it. */
+ZTEST(node_config, test_load_refuses_other_nul_values)
+{
+	static const char two[] = {'\0', '\0'};
+	static const char lead[] = {'\0', 'a'};
+	static const char trail[] = {'a', '\0'};
+
+	zassert_equal(settings_runtime_set("app/ntp", two, sizeof(two)), -EINVAL);
+	zassert_equal(settings_runtime_set("app/ntp", lead, sizeof(lead)), -EINVAL);
+	zassert_equal(settings_runtime_set("app/ntp", trail, sizeof(trail)), -EINVAL);
+	zassert_str_equal(node_cfg.ntp, "pool.ntp.org");
+	zassert_not_equal(settings_runtime_set("app/port", "", 1), 0);
+	zassert_equal(node_cfg.port, 1883);
+}
+
+/* A secret set to "" keeps zled's behaviour: no key (node_config_clear is the explicit way). */
+ZTEST(node_config, test_empty_secret_is_not_stored)
+{
+	zassert_ok(node_config_set("pass", "s3cret"));
+	zassert_ok(node_config_set("pass", ""));
+	zassert_false(stored("app/pass").found);
+}
+
+/* A non-empty value is still the characters only, no NUL (ADR-0003). */
+ZTEST(node_config, test_non_empty_string_has_no_nul_on_flash)
+{
+	zassert_ok(node_config_set("ntp", "ntp.lan"));
+	ASSERT_STORED("app/ntp", "ntp.lan");
 }

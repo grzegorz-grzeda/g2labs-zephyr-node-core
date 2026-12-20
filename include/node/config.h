@@ -243,8 +243,9 @@ int node_field_format(const struct node_field *f, char *buf, size_t len);
 const struct node_field *node_field_find(const char *key);
 
 /*
- * Strict parse, then settings_save_one("app/<key>", canonical text without NUL); storage
- * changes only when the save succeeds. -ENOENT for an unknown key.
+ * Strict parse, then settings_save_one("app/<key>", canonical text without NUL; an empty STR is
+ * one NUL byte, ISSUE-0012); storage changes only when the save succeeds. -ENOENT for an unknown
+ * key.
  */
 int node_config_set(const char *key, const char *text);
 

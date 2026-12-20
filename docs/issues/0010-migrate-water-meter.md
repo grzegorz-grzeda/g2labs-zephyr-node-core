@@ -31,5 +31,7 @@ water-meter unit tests stay green. Golden comparison. On-device FOTA recorded he
 ## Notes for the agent
 Watch for differences that turn out to be real (e.g. button or health thresholds). Make them field options rather than forks.
 
+- water-meter has `CONFIG_SETTINGS_SHELL=y`: Zephyr's `settings write` bypasses `node_config_set` and still deletes a key on "" (ISSUE-0012). Decide whether that shell stays.
+
 ## Out of scope
 zephyr-intercom.

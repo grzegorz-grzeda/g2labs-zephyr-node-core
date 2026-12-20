@@ -365,3 +365,27 @@ ZTEST(node_smp_settings, test_refused_write_keeps_old_value_and_fires_no_on_chan
 	zassert_equal(test_app.smp_hook, 12);
 	zassert_equal(test_smp_hook.calls, 1, "only the good write fires on_change");
 }
+
+/* ISSUE-0012 end to end: an empty SMP value is node_config_set(key, "") and survives a restart. */
+ZTEST(node_smp_settings, test_smp_empty_value_survives_a_restart)
+{
+	const char *why = NULL;
+
+	zassert_ok(node_config_set("ntp", "ntp.lan"));
+	zassert_ok(node_smp_settings_write("app/ntp", NULL, 0, &why), "%s", why ? why : "-");
+	zassert_is_null(why);
+	zassert_str_equal(node_cfg.ntp, "");
+
+	node_cfg = test_boot_cfg;
+	zassert_ok(settings_load());
+	zassert_str_equal(node_cfg.ntp, "");
+}
+
+/* An empty SMP value for a REQUIRED string is refused and changes nothing. */
+ZTEST(node_smp_settings, test_smp_empty_value_for_required_string_is_refused)
+{
+	const char *why = NULL;
+
+	zassert_equal(node_smp_settings_write("app/host", NULL, 0, &why), -EINVAL);
+	zassert_str_equal(node_cfg.host, "homeassistant.local");
+}

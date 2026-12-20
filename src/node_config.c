@@ -5,7 +5,8 @@
 /*
  * Field descriptors (ADR-0002): parse and format, the "app/" settings handler and the core
  * Fields. Values are stored as ASCII text without a NUL, as the Applications wrote them before
- * the module (ADR-0003). Stored values are never logged: a Field may hold a secret.
+ * the module (ADR-0003); an empty optional STR is one NUL byte (ISSUE-0012). Stored values are
+ * never logged: a Field may hold a secret.
  */
 
 #include <errno.h>
@@ -363,8 +364,17 @@ int node_config_set(const char *key, const char *text)
 		}
 		value = num;
 	}
-	/* As zled wrote it: the characters, no NUL (an empty value deletes the key). */
-	rc = settings_save_one(name, value, strlen(value));
+	/*
+	 * As zled wrote it: the characters, no NUL. An empty STR is one NUL byte instead
+	 * (ISSUE-0012): 0 bytes delete the key on NVS and the default would come back. zled's
+	 * loader appends a NUL to what it reads, so a rollback reads "" as well. An empty
+	 * SECRET keeps zled's 0 bytes (no key).
+	 */
+	if (f->type == NODE_FT_STR && value[0] == '\0') {
+		rc = settings_save_one(name, "", 1);
+	} else {
+		rc = settings_save_one(name, value, strlen(value));
+	}
 	if (rc == 0) {
 		memcpy(f->ptr, &scratch, f->size);
 	}
@@ -488,6 +498,15 @@ static int app_set(const char *key, size_t len, settings_read_cb read_cb, void *
 	}
 	/* Exactly the bytes read; a NUL inside is not text we wrote. */
 	text[n] = '\0';
+	/*
+	 * One NUL byte is an empty optional STR (ISSUE-0012). Load parses non-strict, so a
+	 * REQUIRED STR or one with a minimum length is excluded here (node_config_set never
+	 * writes the marker for them) and falls through to "not text" below.
+	 */
+	if (n == 1 && text[0] == '\0' && f->type == NODE_FT_STR &&
+	    !(f->flags & NODE_FF_REQUIRED) && f->min <= 0) {
+		n = 0;
+	}
 	if (strlen(text) != (size_t)n) {
 		LOG_WRN("app/%s: stored value not text, default kept", key);
 		rc = -EINVAL;
