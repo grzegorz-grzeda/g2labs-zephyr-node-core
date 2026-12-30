@@ -54,7 +54,7 @@ The sample logs `node core <version>` at boot. Check the board first (`esptool -
 
 `CONFIG_NODE_SMP_SETTINGS` (default y with `CONFIG_NODE_FOTA_SMP`) adds MCUmgr's settings group. Only a write of `app/<key>` (`node/<key>` for a Field with `NODE_FF_NODE_KEY`) of a Field flagged `NODE_FF_SMP_WRITABLE` is allowed; a secret never is (`NODE_FIELD_SECRET` with the flag fails the build, a hand-written descriptor is refused at run time). The value is checked with the Field's own rules, stored and applied at once (`node_config_set()`, `on_change`). Reads, deletes, loads, saves and commits are refused. A refusal is `MGMT_ERR_EACCESSDENIED` (rc 13); the reason ("not writable over SMP", "not 1-65535", ...) is in the Node's log only, as the Zephyr pin cannot send it to the client.
 
-- `scripts/smp_setting.py <host> <key> <value> [--reset]` writes one (needs `pip install smpclient`).
+- `scripts/smp_setting.py <host> <key> <value> [--reset]` writes one (needs `pip install smpclient`); a bare key is `app/<key>`, a module Field under `node/` needs its full name (`node/roam_rssi`).
 - On device: `scripts/smp_setting.py <node> port 1884` succeeds and `node config get port` shows 1884 without a restart; a read of `app/port` (smpclient `ReadSetting`) is refused with rc 13.
 
 ## On-device FOTA checks

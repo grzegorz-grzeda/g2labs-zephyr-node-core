@@ -9,7 +9,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define FORM_MAX_FIELDS 40
+/* The core page posts up to 44 pairs (4 Wi-Fi rows); the rest is for the Application. */
+#define FORM_MAX_FIELDS 64
 
 struct form {
 	struct {

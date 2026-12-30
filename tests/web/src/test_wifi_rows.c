@@ -86,6 +86,28 @@ ZTEST(web_wifi_rows, test_legacy_form_same_network_without_password_changes_noth
 	zassert_equal(plan(stored, 1), 0);
 }
 
+/* An older form with 2+ Stored networks: the named one keeps its password, the others go. */
+ZTEST(web_wifi_rows, test_legacy_form_keeps_the_named_network_password)
+{
+	static const char *const stored[] = {"Attic", "HomeNet", "Gone"};
+
+	web_form(&f, NULL, NULL);
+	zassert_equal(plan(stored, 3), 2);
+	op_is(0, true, "Attic", NULL);
+	op_is(1, true, "Gone", NULL);
+}
+
+/* The page's own form, every row filled, fits the parser with room for a larger Application. */
+ZTEST(web_wifi_rows, test_full_form_fits_the_parser)
+{
+	FORM({"wold", "HomeNet"}, {"ssid1", "A"}, {"wpass1", ""}, {"wold1", "A"},
+	     {"ssid2", "B"}, {"wpass2", ""}, {"wold2", "B"}, {"ssid3", "C"}, {"wpass3", ""},
+	     {"wold3", "C"});
+	zassert_not_null(form_get(&f, "wold3"), "the last pair was cut");
+	zassert_true(FORM_MAX_FIELDS - f.n >= 16, "%d of %d pairs", f.n, FORM_MAX_FIELDS);
+	ok();
+}
+
 ZTEST(web_wifi_rows, test_unchanged_rows_change_nothing)
 {
 	static const char *const stored[] = {"HomeNet", "Attic"};

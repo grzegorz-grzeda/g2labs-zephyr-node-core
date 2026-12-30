@@ -50,7 +50,11 @@ static void scan_done_handler(struct k_work *work);
 static void link_ev_handler(struct k_work *work);
 static K_WORK_DELAYABLE_DEFINE(connect_work, connect_handler);
 static K_WORK_DELAYABLE_DEFINE(bg_scan_work, bg_scan_handler);
+static void scan_timeout_handler(struct k_work *work);
 static K_WORK_DEFINE(scan_done_work, scan_done_handler);
+/* Ends a scan whose SCAN_DONE never comes: the net_mgmt event queue (5 events) drops events. */
+static K_WORK_DELAYABLE_DEFINE(scan_timeout_work, scan_timeout_handler);
+#define SCAN_TIMEOUT K_SECONDS(10)
 static K_WORK_DEFINE(link_ev_work, link_ev_handler);
 K_MSGQ_DEFINE(node_link_ev_q, sizeof(uint8_t), 8, 1);
 
@@ -126,8 +130,10 @@ static int scan_start(void)
 	scan_fill = 0;
 	k_sem_reset(&scan_sem);
 	k_mutex_unlock(&scan_lock);
+	k_work_reschedule(&scan_timeout_work, SCAN_TIMEOUT);
 	rc = net_mgmt(NET_REQUEST_WIFI_SCAN, iface, NULL, 0);
 	if (rc != 0) {
+		k_work_cancel_delayable(&scan_timeout_work);
 		k_mutex_lock(&scan_lock, K_FOREVER);
 		scanning = false;
 		k_mutex_unlock(&scan_lock);
@@ -138,12 +144,23 @@ static int scan_start(void)
 
 static void scan_finished(void)
 {
+	k_work_cancel_delayable(&scan_timeout_work);
 	k_mutex_lock(&scan_lock, K_FOREVER);
 	scan_n = scan_fill;
 	scanning = false;
 	k_mutex_unlock(&scan_lock);
 	k_sem_give(&scan_sem);
 	k_work_submit(&scan_done_work);
+}
+
+/* Work queue: SCAN_DONE was lost; use what came, so the next scan and attempt can start. */
+static void scan_timeout_handler(struct k_work *work)
+{
+	ARG_UNUSED(work);
+	if (node_wifi_scan_busy()) {
+		LOG_WRN("scan: no SCAN_DONE, results so far used");
+		scan_finished();
+	}
 }
 
 int node_wifi_scan_request(void)

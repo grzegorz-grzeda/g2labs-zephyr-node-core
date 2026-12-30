@@ -85,7 +85,8 @@ struct node_web_wifi_op {
  * "wpass", "wold" (the stored name the row showed), then "ssid1"/"wpass1"/"wold1", ... An
  * empty name deletes the row's network; a new name is delete + add; an empty password keeps
  * the stored one for the same name. A form without "wold" (an older page or script) replaces
- * every Stored network by "ssid", as one network did before. Returns the count, or -ENOSPC.
+ * every Stored network by "ssid", as one network did before; if "ssid" is stored and "wpass"
+ * is empty, it keeps its password. Returns the count, or -ENOSPC.
  */
 int node_web_wifi_plan(const struct form *f, const char *const *stored, size_t n_stored,
 		       struct node_web_wifi_op *ops, size_t max);

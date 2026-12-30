@@ -1105,14 +1105,18 @@ int node_web_wifi_plan(const struct form *f, const char *const *stored, size_t n
 	ssid0 = ssid0 ? ssid0 : "";
 	pass0 = pass0 ? pass0 : "";
 	if (form_get(f, "wold") == NULL) {
-		/* An older page or script: one network replaces every stored one. */
-		if (n_stored == 1 && !strcmp(stored[0], ssid0) && !*pass0) {
-			return 0; /* same network, password kept */
-		}
+		/*
+		 * An older page or script: one network replaces every stored one. A stored one
+		 * named without a password keeps its password.
+		 */
+		bool keep = !*pass0 && in_list(stored, n_stored, ssid0);
+
 		for (size_t i = 0; i < n_stored && !rc; i++) {
-			rc = op_add(ops, max, &n, true, stored[i], NULL);
+			if (!keep || strcmp(stored[i], ssid0)) {
+				rc = op_add(ops, max, &n, true, stored[i], NULL);
+			}
 		}
-		if (!rc && *ssid0) {
+		if (!rc && *ssid0 && !keep) {
 			rc = op_add(ops, max, &n, false, ssid0, pass0);
 		}
 		return rc ? rc : (int)n;
