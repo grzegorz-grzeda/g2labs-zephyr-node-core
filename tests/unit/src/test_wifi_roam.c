@@ -359,32 +359,6 @@ ZTEST(node_wifi_roam, test_scan_interval_normal_fast_and_none)
 	zassert_equal(node_roam_next_scan_ms(&r, &p), 0);
 }
 
-ZTEST(node_wifi_roam, test_forget_drops_rows_and_reports_the_connected_one)
-{
-	int b;
-
-	node_roam_scan_begin(&r);
-	seen("home", A1, -80, 0);
-	seen("home", A2, -85, 0);
-	b = seen("attic", B1, -60, 0);
-	zassert_equal(connect_best(), b);
-	zassert_false(node_roam_forget(&r, "home", 4));
-	zassert_false(r.c[0].used && !strcmp(r.c[0].ssid, "home"));
-	zassert_true(node_roam_forget(&r, "attic", 5));
-	zassert_equal(r.cur, -1);
-	for (int i = 0; i < CONFIG_NODE_WIFI_CANDIDATES_MAX; i++) {
-		zassert_false(r.c[i].used);
-	}
-}
-
-ZTEST(node_wifi_roam, test_ssid_compare_is_exact)
-{
-	node_roam_scan_begin(&r);
-	seen("home", A1, -80, 0);
-	zassert_false(node_roam_forget(&r, "hom", 3));
-	zassert_true(r.c[0].used);
-}
-
 /* --- Fields (SPEC-0003 D7, R3) --- */
 
 ZTEST(node_wifi_roam, test_fields_have_kconfig_defaults_and_ranges)

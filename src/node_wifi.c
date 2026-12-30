@@ -59,7 +59,6 @@ static struct node_roam roam;
 static bool multi;           /* this link follows the Roaming path (2+ Stored networks) */
 static bool connected;       /* the station is associated */
 static bool attempt_pending; /* a connect attempt waits for the running scan */
-static bool reselect;        /* the connected network was deleted: select again at once */
 
 /* A memset() the compiler may not drop: the buffer held a password. */
 static void wipe(void *p, size_t n)
@@ -462,7 +461,6 @@ static void link_ev_handler(struct k_work *work)
 		k_mutex_lock(&lock, K_FOREVER);
 		connected = ev == EV_CONNECT_OK;
 		if (!multi) {
-			reselect = false;
 			k_mutex_unlock(&lock);
 			/* Credentials matter only for an attempt; the retry re-checks them. */
 			act(node_wifi_next(true, old_ev(ev)));
@@ -487,9 +485,7 @@ static void link_ev_handler(struct k_work *work)
 				break;
 			}
 			node_roam_disconnected(&roam);
-			k_work_reschedule(&connect_work,
-					  reselect ? K_SECONDS(1) : K_MSEC(NODE_WIFI_RETRY_MS));
-			reselect = false;
+			k_work_reschedule(&connect_work, K_MSEC(NODE_WIFI_RETRY_MS));
 			break;
 		}
 		k_mutex_unlock(&lock);
@@ -537,56 +533,6 @@ static void wifi_event(struct net_mgmt_event_callback *cb, uint64_t event, struc
 }
 
 /* --- for the Configuration page --- */
-
-void node_wifi_networks_changed(void)
-{
-	int stored = node_wifi_stored_count();
-
-	k_mutex_lock(&lock, K_FOREVER);
-	if (connected && !multi && stored >= 2) {
-		/* a second network: Roaming starts from this link at the next scan */
-		multi = true;
-		node_roam_init(&roam);
-		k_work_reschedule(&bg_scan_work, K_SECONDS(2));
-	}
-	k_mutex_unlock(&lock);
-}
-
-int node_wifi_forget(const char *ssid)
-{
-	struct wifi_iface_status st = {0};
-	bool was_cur = false;
-	int rc;
-
-	if (ssid == NULL || ssid[0] == '\0') {
-		return -EINVAL;
-	}
-	rc = wifi_credentials_delete_by_ssid(ssid, strlen(ssid));
-	if (rc != 0) {
-		return rc;
-	}
-	k_mutex_lock(&lock, K_FOREVER);
-	if (multi && node_roam_forget(&roam, ssid, strlen(ssid))) {
-		was_cur = true;
-	}
-	/* any path: the link's SSID tells whether this network is in use */
-	if (!was_cur && connected &&
-	    net_mgmt(NET_REQUEST_WIFI_IFACE_STATUS, net_if_get_wifi_sta(), &st, sizeof(st)) == 0) {
-		st.ssid[sizeof(st.ssid) - 1] = '\0';
-		was_cur = strcmp(st.ssid, ssid) == 0;
-	}
-	if (node_wifi_stored_count() < 2) {
-		multi = false;
-		k_work_cancel_delayable(&bg_scan_work);
-	}
-	if (was_cur) {
-		LOG_INF("connected network deleted: selecting again");
-		reselect = true;
-		(void)net_mgmt(NET_REQUEST_WIFI_DISCONNECT, net_if_get_wifi_sta(), NULL, 0);
-	}
-	k_mutex_unlock(&lock);
-	return 0;
-}
 
 void node_wifi_roam_snapshot(struct node_roam *out, bool *roaming)
 {

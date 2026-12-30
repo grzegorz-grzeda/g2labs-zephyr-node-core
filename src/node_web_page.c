@@ -525,6 +525,8 @@ static void render_groups(struct node_html *out, const char *tab)
 	}
 }
 
+static void render_aps(struct node_html *out, const struct node_web_wifi *w);
+
 static void render_status(struct node_html *out, const struct node_web_page_ctx *ctx)
 {
 	const char *d = ctx->diag_json && ctx->diag_json[0] ? ctx->diag_json : "{}";
@@ -553,23 +555,132 @@ static void render_status(struct node_html *out, const struct node_web_page_ctx 
 		"document.getElementById('st').innerHTML=R.map(function(x){return '<tr><td>'+x[0]+"
 		"'</td><td>'+x[1]+'</td></tr>'}).join('')</script>",
 		ctx->device_id, ctx->fw_version);
+	render_aps(out, ctx->wifi);
+}
+
+/* Form names of network row i: "ssid", "wpass", "wold" for row 0 (as zled), then "ssid1"... */
+static const char *row_name(char *buf, size_t len, const char *base, size_t i)
+{
+	if (i == 0) {
+		return base;
+	}
+	snprintf(buf, len, "%s%u", base, (unsigned int)i);
+	return buf;
+}
+
+static void render_net_state(struct node_html *out, const struct node_web_net *n)
+{
+	switch (n->state) {
+	case NODE_WEB_NET_CONNECTED:
+		node_html_printf(out, "<small>Connected, %d dBm</small>", n->rssi);
+		break;
+	case NODE_WEB_NET_VISIBLE:
+		node_html_printf(out, "<small>Visible, %d dBm</small>", n->rssi);
+		break;
+	default:
+		puts_raw(out, "<small>Not visible in the last scan</small>");
+		break;
+	}
+}
+
+static void render_net_row(struct node_html *out, size_t i, const struct node_web_net *n,
+			   bool state)
+{
+	const char *ssid = n ? n->ssid : "";
+	char nm[12];
+
+	node_html_printf(out, "<label>%s<input name=%s maxlength=%d list=wl value=\"",
+			 i == 0 ? "Network name (SSID)" : "Another network (SSID)",
+			 row_name(nm, sizeof(nm), "ssid", i), SSID_MAX);
+	node_html_esc(out, ssid);
+	node_html_printf(out, "\"></label><input type=hidden name=%s value=\"",
+			 row_name(nm, sizeof(nm), "wold", i));
+	node_html_esc(out, ssid);
+	node_html_printf(out,
+			 "\"><label>Password<input type=password name=%s maxlength=%d "
+			 "autocomplete=new-password placeholder=\"%s\">",
+			 row_name(nm, sizeof(nm), "wpass", i), PSK_MAX,
+			 !ssid[0]      ? "not set"
+			 : n->secured ? "•••••• unchanged"
+				      : "open network");
+	if (ssid[0] && state) {
+		render_net_state(out, n);
+	}
+	puts_raw(out, "</label>");
 }
 
 static void render_wifi(struct node_html *out, const struct node_web_page_ctx *ctx)
 {
-	const char *ssid = ctx->ssid ? ctx->ssid : "";
+	const struct node_web_wifi *w = ctx->wifi;
+	struct node_web_net one = {.ssid = ctx->ssid ? ctx->ssid : "", .secured = true};
+	const struct node_web_net *nets = w ? w->nets : &one;
+	size_t n = w ? MIN(w->n_nets, NODE_WEB_NETS_MAX) : (one.ssid[0] ? 1 : 0);
 
+	puts_raw(out, "<div class=c><h2>Wi-Fi networks</h2>");
+	for (size_t i = 0; i < NODE_WEB_NETS_MAX; i++) {
+		render_net_row(out, i, i < n ? &nets[i] : NULL, w != NULL);
+	}
+	puts_raw(out, "<small>WPA2, at least 8 characters. Empty: keep the stored one, or an open "
+		      "network. Clear a name to delete that network. With two or more the device "
+		      "uses the strongest and switches when another is clearly better.</small>"
+		      "<datalist id=wl>");
+	for (size_t i = 0; w && i < w->n_seen; i++) {
+		puts_raw(out, "<option value=\"");
+		node_html_esc(out, w->seen[i].ssid);
+		puts_raw(out, "\">");
+	}
+	puts_raw(out, "</datalist></div>");
+	if (w) {
+		puts_raw(out, "<div class=c><h2>Visible networks</h2>");
+		if (w->scanning) {
+			puts_raw(out, "<p>Scanning…</p>");
+		} else if (w->n_seen == 0) {
+			puts_raw(out, "<p>None found yet.</p>");
+		} else {
+			puts_raw(out, "<table>");
+			for (size_t i = 0; i < w->n_seen; i++) {
+				puts_raw(out, "<tr><td>");
+				node_html_esc(out, w->seen[i].ssid);
+				node_html_printf(out, "</td><td>%d dBm</td><td>%s</td></tr>",
+						 w->seen[i].rssi,
+						 w->seen[i].secured ? "secured" : "open");
+			}
+			puts_raw(out, "</table>");
+		}
+		puts_raw(out, "<small>Type a name above or pick it from the list the name field "
+			      "offers. In setup mode a scan may cut this connection for a few "
+			      "seconds.</small><div class=bt>"
+			      "<button form=tk class=b2 name=act value=wifi_scan>Scan</button>"
+			      "</div></div>");
+	}
+	render_groups(out, "Wi-Fi");
+}
+
+/* Status tab: the access points of the Stored networks, with their signal history. */
+static void render_aps(struct node_html *out, const struct node_web_wifi *w)
+{
+	if (w == NULL || w->n_aps == 0) {
+		return;
+	}
 	node_html_printf(out,
-			 "<div class=c><h2>Wi-Fi network</h2>"
-			 "<label>Network name (SSID)<input name=ssid maxlength=%d value=\"",
-			 SSID_MAX);
-	node_html_esc(out, ssid);
-	node_html_printf(out,
-			 "\"></label><label>Password<input type=password name=wpass maxlength=%d "
-			 "autocomplete=new-password placeholder=\"%s\"><small>WPA2, at least 8 "
-			 "characters. Empty: keep the stored one, or an open network.</small>"
-			 "</label></div>",
-			 PSK_MAX, ssid[0] ? "•••••• unchanged" : "not set");
+			 "<div class=c><h2>Access points</h2><p>%s</p><table><tr><th>Network</th>"
+			 "<th>BSSID</th><th>Signal</th><th>Average</th><th>Seen</th>"
+			 "<th>Failed</th><th>Switches</th></tr>",
+			 w->roaming ? "Roaming: the device picks the strongest."
+				    : "One network: no roaming.");
+	for (size_t i = 0; i < w->n_aps; i++) {
+		const struct node_web_ap *a = &w->aps[i];
+
+		puts_raw(out, a->current ? "<tr><td>● " : "<tr><td>");
+		node_html_esc(out, a->ssid);
+		node_html_printf(out,
+				 "</td><td>%02x:%02x:%02x:%02x:%02x:%02x</td><td>%d dBm</td>"
+				 "<td>%d dBm</td><td>%u s ago</td><td>%u</td><td>%u</td></tr>",
+				 a->bssid[0], a->bssid[1], a->bssid[2], a->bssid[3], a->bssid[4],
+				 a->bssid[5], a->rssi, a->smooth, (unsigned int)a->age_s,
+				 (unsigned int)a->fails, (unsigned int)a->switches);
+	}
+	puts_raw(out, "</table></div>");
 }
 
 static void render_access(struct node_html *out)
@@ -900,30 +1011,144 @@ static int fail(char *msg, size_t len, const char *what, const char *e)
 	return -EINVAL;
 }
 
+/* Row i's name in messages: "Wi-Fi network" / "Wi-Fi password", then "Wi-Fi network 2"... */
+static const char *row_msg(char *buf, size_t len, const char *what, size_t i)
+{
+	if (i == 0) {
+		return what;
+	}
+	snprintf(buf, len, "%s %u", what, (unsigned int)i + 1);
+	return buf;
+}
+
+/* The network rows: lengths, at least one network, no name twice. */
+static int validate_wifi(const struct form *f, char *msg, size_t len)
+{
+	char nm[12], who[24];
+	size_t named = 0;
+
+	for (size_t i = 0; i < NODE_WEB_NETS_MAX; i++) {
+		const char *ssid = form_get(f, row_name(nm, sizeof(nm), "ssid", i));
+		const char *wpass = form_get(f, row_name(nm, sizeof(nm), "wpass", i));
+
+		/* Row 0 is the zled form: both fields must be there. */
+		if (i == 0 && !ssid) {
+			return fail(msg, len, "Wi-Fi network", "missing field");
+		}
+		if (i == 0 && !wpass) {
+			return fail(msg, len, "Wi-Fi password", "missing field");
+		}
+		ssid = ssid ? ssid : "";
+		wpass = wpass ? wpass : "";
+		if (strlen(ssid) > SSID_MAX) {
+			return fail(msg, len, row_msg(who, sizeof(who), "Wi-Fi network", i),
+				    "value too long");
+		}
+		if (strlen(wpass) > PSK_MAX) {
+			return fail(msg, len, row_msg(who, sizeof(who), "Wi-Fi password", i),
+				    "value too long");
+		}
+		if (*wpass && strlen(wpass) < PSK_MIN) {
+			return fail(msg, len, row_msg(who, sizeof(who), "Wi-Fi password", i),
+				    "at least 8 characters");
+		}
+		if (!*ssid) {
+			continue;
+		}
+		named++;
+		for (size_t k = 0; k < i; k++) {
+			const char *o = form_get(f, row_name(nm, sizeof(nm), "ssid", k));
+
+			if (o && !strcmp(o, ssid)) {
+				return fail(msg, len, row_msg(who, sizeof(who), "Wi-Fi network", i),
+					    "listed twice");
+			}
+		}
+	}
+	if (named == 0) {
+		return fail(msg, len, "Wi-Fi network", "missing field");
+	}
+	return 0;
+}
+
+static bool in_list(const char *const *l, size_t n, const char *s)
+{
+	for (size_t i = 0; i < n; i++) {
+		if (!strcmp(l[i], s)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+static int op_add(struct node_web_wifi_op *ops, size_t max, size_t *n, bool del, const char *ssid,
+		  const char *pass)
+{
+	if (*n == max) {
+		return -ENOSPC;
+	}
+	ops[*n].del = del;
+	snprintf(ops[*n].ssid, sizeof(ops[*n].ssid), "%s", ssid);
+	ops[*n].pass = pass;
+	(*n)++;
+	return 0;
+}
+
+int node_web_wifi_plan(const struct form *f, const char *const *stored, size_t n_stored,
+		       struct node_web_wifi_op *ops, size_t max)
+{
+	const char *ssid0 = form_get(f, "ssid"), *pass0 = form_get(f, "wpass");
+	char nm[12];
+	size_t n = 0;
+	int rc = 0;
+
+	ssid0 = ssid0 ? ssid0 : "";
+	pass0 = pass0 ? pass0 : "";
+	if (form_get(f, "wold") == NULL) {
+		/* An older page or script: one network replaces every stored one. */
+		if (n_stored == 1 && !strcmp(stored[0], ssid0) && !*pass0) {
+			return 0; /* same network, password kept */
+		}
+		for (size_t i = 0; i < n_stored && !rc; i++) {
+			rc = op_add(ops, max, &n, true, stored[i], NULL);
+		}
+		if (!rc && *ssid0) {
+			rc = op_add(ops, max, &n, false, ssid0, pass0);
+		}
+		return rc ? rc : (int)n;
+	}
+	/* Deletes first, so adds find a free slot. */
+	for (int adds = 0; adds < 2 && !rc; adds++) {
+		for (size_t i = 0; i < NODE_WEB_NETS_MAX && !rc; i++) {
+			const char *ssid = form_get(f, row_name(nm, sizeof(nm), "ssid", i));
+			const char *pass = form_get(f, row_name(nm, sizeof(nm), "wpass", i));
+			const char *old = form_get(f, row_name(nm, sizeof(nm), "wold", i));
+
+			ssid = ssid ? ssid : "";
+			pass = pass ? pass : "";
+			/* a name the device does not hold is no row to change (tampered form) */
+			old = (old && in_list(stored, n_stored, old)) ? old : "";
+			if (!adds && *old && strcmp(old, ssid)) {
+				rc = op_add(ops, max, &n, true, old, NULL);
+			} else if (adds && *ssid && (strcmp(old, ssid) || *pass)) {
+				rc = op_add(ops, max, &n, false, ssid, pass);
+			}
+		}
+	}
+	return rc ? rc : (int)n;
+}
+
 int node_web_validate(const struct form *f, char *msg, size_t len)
 {
 	const struct node_field *fields[FORM_MAX_FIELDS];
-	const char *ssid = form_get(f, "ssid"), *wpass = form_get(f, "wpass");
 	char canon[NODE_FIELD_STR_MAX], err[64];
 	int n;
 
 	if (len) {
 		msg[0] = '\0';
 	}
-	if (!ssid || !*ssid) {
-		return fail(msg, len, "Wi-Fi network", "missing field");
-	}
-	if (strlen(ssid) > SSID_MAX) {
-		return fail(msg, len, "Wi-Fi network", "value too long");
-	}
-	if (!wpass) {
-		return fail(msg, len, "Wi-Fi password", "missing field");
-	}
-	if (strlen(wpass) > PSK_MAX) {
-		return fail(msg, len, "Wi-Fi password", "value too long");
-	}
-	if (*wpass && strlen(wpass) < PSK_MIN) {
-		return fail(msg, len, "Wi-Fi password", "at least 8 characters");
+	if (validate_wifi(f, msg, len) != 0) {
+		return -EINVAL;
 	}
 	n = page_fields(fields, ARRAY_SIZE(fields));
 	if (n < 0) {

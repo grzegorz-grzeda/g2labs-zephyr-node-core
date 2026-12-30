@@ -265,6 +265,11 @@ static void has(const char *p, const char *frag)
 	zassert_not_null(strstr(p, frag), "missing: %s", frag);
 }
 
+static void not_has(const char *p, const char *frag)
+{
+	zassert_is_null(strstr(p, frag), "unexpected: %s", frag);
+}
+
 /* Position of frag in p; fails when absent. */
 static size_t at(const char *p, const char *frag)
 {
@@ -376,22 +381,95 @@ ZTEST(web_page, test_status_tab_device_table_hook_and_diag)
 	       "['Last reset',e(d.reset)],['Time',d.time?e(d.time):'not synced yet']");
 }
 
-ZTEST(web_page, test_wifi_tab_matches_zled)
+/* Row 0 keeps zled's names (ssid, wpass) so older scripts still post a valid form. */
+ZTEST(web_page, test_wifi_tab_without_wifi_view_shows_the_stored_network)
 {
 	const char *p = page();
 
-	has(p, "<section id=p1 data-t=1><div class=c><h2>Wi-Fi network</h2>"
-	       "<label>Network name (SSID)<input name=ssid maxlength=32 value=\"HomeNet\"></label>"
+	has(p, "<section id=p1 data-t=1><div class=c><h2>Wi-Fi networks</h2>"
+	       "<label>Network name (SSID)<input name=ssid maxlength=32 list=wl "
+	       "value=\"HomeNet\"></label><input type=hidden name=wold value=\"HomeNet\">"
 	       "<label>Password<input type=password name=wpass maxlength=64 "
-	       "autocomplete=new-password placeholder=\"•••••• unchanged\"><small>WPA2, at least 8 "
-	       "characters. Empty: keep the stored one, or an open network.</small></label></div>"
-	       "</section><section id=p2 data-t=2>");
+	       "autocomplete=new-password placeholder=\"•••••• unchanged\"></label>"
+	       "<label>Another network (SSID)<input name=ssid1 maxlength=32 list=wl "
+	       "value=\"\"></label><input type=hidden name=wold1 value=\"\">"
+	       "<label>Password<input type=password name=wpass1 maxlength=64 "
+	       "autocomplete=new-password placeholder=\"not set\"></label>");
+	has(p, "name=ssid3 ");
+	not_has(p, "name=ssid4 ");
+	has(p, "<small>WPA2, at least 8 characters. Empty: keep the stored one, or an open "
+	       "network. Clear a name to delete that network.");
+	not_has(p, "Visible networks");
 
 	ctx.ssid = "";
 	p = page();
-	has(p, "<label>Network name (SSID)<input name=ssid maxlength=32 value=\"\"></label>"
+	has(p, "<label>Network name (SSID)<input name=ssid maxlength=32 list=wl value=\"\">"
+	       "</label><input type=hidden name=wold value=\"\"><label>Password<input "
+	       "type=password name=wpass maxlength=64 autocomplete=new-password "
+	       "placeholder=\"not set\"></label>");
+}
+
+static const uint8_t AP1[6] = {0xaa, 0xbb, 0xcc, 0, 0, 1};
+
+static const struct node_web_net nets[] = {
+	{.ssid = "HomeNet", .secured = true, .state = NODE_WEB_NET_CONNECTED, .rssi = -61},
+	{.ssid = "Attic\"<x>", .secured = false, .state = NODE_WEB_NET_VISIBLE, .rssi = -77},
+	{.ssid = "Away", .secured = true, .state = NODE_WEB_NET_NOT_VISIBLE},
+};
+static const struct node_web_seen seen[] = {
+	{.ssid = "HomeNet", .rssi = -61, .secured = true},
+	{.ssid = "Cafe<b>", .rssi = -80, .secured = false},
+};
+static const struct node_web_ap aps[] = {
+	{.ssid = "HomeNet", .bssid = AP1, .rssi = -60, .smooth = -61, .age_s = 12, .fails = 1,
+	 .switches = 2, .current = true},
+};
+
+ZTEST(web_page, test_wifi_tab_lists_networks_with_state_and_scan)
+{
+	struct node_web_wifi w = {
+		.nets = nets, .n_nets = ARRAY_SIZE(nets), .seen = seen, .n_seen = ARRAY_SIZE(seen),
+		.aps = aps, .n_aps = ARRAY_SIZE(aps), .roaming = true,
+	};
+	const char *p;
+
+	ctx.wifi = &w;
+	p = page();
+	has(p, "value=\"HomeNet\"></label><input type=hidden name=wold value=\"HomeNet\">"
 	       "<label>Password<input type=password name=wpass maxlength=64 "
-	       "autocomplete=new-password placeholder=\"not set\"><small>");
+	       "autocomplete=new-password placeholder=\"•••••• unchanged\">"
+	       "<small>Connected, -61 dBm</small></label>");
+	has(p, "name=ssid1 maxlength=32 list=wl value=\"Attic&quot;&lt;x&gt;\"></label>"
+	       "<input type=hidden name=wold1 value=\"Attic&quot;&lt;x&gt;\">");
+	has(p, "placeholder=\"open network\"><small>Visible, -77 dBm</small>");
+	has(p, "value=\"Away\"></label><input type=hidden name=wold2 value=\"Away\">");
+	has(p, "<small>Not visible in the last scan</small>");
+	has(p, "<datalist id=wl><option value=\"HomeNet\"><option value=\"Cafe&lt;b&gt;\">"
+	       "</datalist>");
+	has(p, "<h2>Visible networks</h2><table><tr><td>HomeNet</td><td>-61 dBm</td>"
+	       "<td>secured</td></tr><tr><td>Cafe&lt;b&gt;</td><td>-80 dBm</td><td>open</td>"
+	       "</tr></table>");
+	has(p, "<button form=tk class=b2 name=act value=wifi_scan>Scan</button>");
+	/* the roaming Fields follow the networks on the Wi-Fi tab */
+	has(p, "<h2>Roaming</h2>");
+	zassert_true(at(p, "<h2>Roaming</h2>") < at(p, "<section id=p2"));
+	zassert_true(at(p, "<h2>Roaming</h2>") > at(p, "<h2>Visible networks</h2>"));
+	/* Status tab: the access points */
+	has(p, "<h2>Access points</h2><p>Roaming: the device picks the strongest.</p>");
+	has(p, "<tr><td>● HomeNet</td><td>aa:bb:cc:00:00:01</td><td>-60 dBm</td>"
+	       "<td>-61 dBm</td><td>12 s ago</td><td>1</td><td>2</td></tr>");
+	zassert_true(at(p, "<h2>Access points</h2>") < at(p, "<section id=p1"));
+
+	w.scanning = true;
+	p = page();
+	has(p, "<h2>Visible networks</h2><p>Scanning…</p>");
+	w.scanning = false;
+	w.n_seen = 0;
+	w.n_aps = 0;
+	p = page();
+	has(p, "<h2>Visible networks</h2><p>None found yet.</p>");
+	not_has(p, "Access points");
+	ctx.wifi = NULL;
 }
 
 ZTEST(web_page, test_mqtt_tab_matches_zled)
@@ -706,4 +784,37 @@ ZTEST(web_page, test_application_secret_never_rendered)
 
 	has(p, "name=apikey");
 	zassert_is_null(strstr(p, "stored-key"));
+}
+
+/* Every list full, every name 32 characters that escape to 5 bytes each: the page still fits. */
+ZTEST(web_page, test_full_wifi_lists_fit_the_page_buffer)
+{
+	static const char q32[] = "\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"";
+	static struct node_web_net n[NODE_WEB_NETS_MAX];
+	static struct node_web_seen sn[10];
+	static struct node_web_ap ap[8];
+	struct node_web_wifi w = {
+		.nets = n, .n_nets = ARRAY_SIZE(n), .seen = sn, .n_seen = ARRAY_SIZE(sn),
+		.aps = ap, .n_aps = ARRAY_SIZE(ap), .roaming = true,
+	};
+
+	zassert_equal(strlen(q32), 32);
+	for (size_t i = 0; i < ARRAY_SIZE(n); i++) {
+		n[i] = (struct node_web_net){.ssid = q32, .state = NODE_WEB_NET_VISIBLE, .rssi = -100};
+	}
+	for (size_t i = 0; i < ARRAY_SIZE(sn); i++) {
+		sn[i] = (struct node_web_seen){.ssid = q32, .rssi = -100};
+	}
+	for (size_t i = 0; i < ARRAY_SIZE(ap); i++) {
+		ap[i] = (struct node_web_ap){.ssid = q32, .bssid = AP1, .rssi = -100, .smooth = -100,
+					     .age_s = UINT32_MAX, .fails = UINT16_MAX,
+					     .switches = UINT16_MAX};
+	}
+	ctx.wifi = &w;
+	ctx.msg = "Wi-Fi password 4: at least 8 characters";
+	(void)page(); /* fails on overflow */
+	TC_PRINT("page with full Wi-Fi lists: %zu of %d bytes\n", out.len,
+		 CONFIG_NODE_WEB_PAGE_MAX);
+	ctx.wifi = NULL;
+	ctx.msg = NULL;
 }

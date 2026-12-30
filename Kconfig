@@ -87,11 +87,13 @@ config NODE_WEB_PAGE
 
 config NODE_WEB_PAGE_MAX
 	int "Configuration page buffer (bytes)"
-	default 16384
+	default 24576
 	depends on NODE_WEB_PAGE
 	help
 	  One static buffer for the page and the API replies. A page that does
-	  not fit is answered with 500 and logged.
+	  not fit is answered with 500 and logged. With full Wi-Fi lists
+	  (4 networks, 10 scanned, 8 access points; SPEC-0003) the unit tests'
+	  page needs about 20.6 KiB.
 
 config NODE_SHELL
 	bool "node shell commands (config, clock, diag)"

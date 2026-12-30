@@ -62,6 +62,8 @@ extern int web_fx_render_calls;
 void web_form(struct form *f, const char *key, const char *val);
 /* As web_form with two overrides. */
 void web_form2(struct form *f, const char *k1, const char *v1, const char *k2, const char *v2);
+/* The base form with up to 16 keys replaced (value NULL: left out) or added. */
+void web_formv(struct form *f, const char *const (*kv)[2], size_t nkv);
 
 /* Keys of the base form (NULL-terminated). */
 extern const char *const web_form_keys[];

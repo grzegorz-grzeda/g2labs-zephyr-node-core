@@ -579,16 +579,15 @@ ZTEST(node_field, test_groups_list_fields_in_page_order)
 		"host",      "port",      "user",      "pass",      "prefix",    "discovery",
 		"roam",      "roam_rssi", "roam_hyst", "roam_scan", "roam_hold", "fw_url",
 		"ntp",       "tz",        "i32",       "max_bri"};
-	/* "-": no tab (not on the page) */
 	static const char *const want_tab[] = {
-		"MQTT", "MQTT", "MQTT",     "MQTT", "MQTT", "MQTT",  "-",    "-",
-		"-",    "-",    "-",        "Firmware", "Time", "Time", "Extra", "Light"};
+		"MQTT",  "MQTT",  "MQTT",  "MQTT",     "MQTT", "MQTT", "Wi-Fi", "Wi-Fi",
+		"Wi-Fi", "Wi-Fi", "Wi-Fi", "Firmware", "Time", "Time", "Extra", "Light"};
 	size_t n = 0;
 
 	STRUCT_SECTION_FOREACH(node_field_group, g) {
 		for (size_t i = 0; i < g->count && n < ARRAY_SIZE(want); i++, n++) {
 			zassert_str_equal(g->fields[i].key, want[n], "field %zu", n);
-			zassert_str_equal(g->tab ? g->tab : "-", want_tab[n], "tab of %s", want[n]);
+			zassert_str_equal(g->tab, want_tab[n], "tab of %s", want[n]);
 		}
 	}
 	zassert_equal(n, ARRAY_SIZE(want), "only %zu fields registered", n);

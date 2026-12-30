@@ -21,10 +21,80 @@ void node_html_put(struct node_html *h, const char *s, size_t n);
 /* The input element(s) of one Field: f->ui->render, else the default by type. */
 void node_web_render_field(const struct node_field *f, struct node_html *out);
 
+/* --- Wi-Fi networks (SPEC-0003) --- */
+
+/* Rows of the networks card: one per Stored network the device can hold. */
+#if defined(CONFIG_WIFI_CREDENTIALS_MAX_ENTRIES)
+#define NODE_WEB_NETS_MAX CONFIG_WIFI_CREDENTIALS_MAX_ENTRIES
+#else
+#define NODE_WEB_NETS_MAX 4
+#endif
+#define NODE_WEB_SSID_MAX 32
+
+enum node_web_net_state {
+	NODE_WEB_NET_NOT_VISIBLE,
+	NODE_WEB_NET_VISIBLE,
+	NODE_WEB_NET_CONNECTED,
+};
+
+/* A Stored network as the page shows it; never its password. */
+struct node_web_net {
+	const char *ssid;
+	bool secured;  /* a password is stored */
+	uint8_t state; /* enum node_web_net_state */
+	int8_t rssi;   /* strongest of the last scan (or the link), when not NOT_VISIBLE */
+};
+
+/* A network of the last scan. */
+struct node_web_seen {
+	const char *ssid;
+	int8_t rssi;
+	bool secured;
+};
+
+/* A Candidate (access point of a Stored network) with its RAM telemetry. */
+struct node_web_ap {
+	const char *ssid;
+	const uint8_t *bssid; /* 6 bytes */
+	int8_t rssi;          /* last sample */
+	int8_t smooth;        /* smoothed */
+	uint32_t age_s;       /* since last seen */
+	uint16_t fails, switches;
+	bool current;
+};
+
+struct node_web_wifi {
+	const struct node_web_net *nets;
+	size_t n_nets;
+	const struct node_web_seen *seen; /* strongest first */
+	size_t n_seen;
+	const struct node_web_ap *aps;
+	size_t n_aps;
+	bool scanning;
+	bool roaming; /* 2+ networks: the link follows the Roaming path */
+};
+
+struct node_web_wifi_op {
+	bool del;                          /* delete ssid; else store ssid with pass */
+	char ssid[NODE_WEB_SSID_MAX + 1];
+	const char *pass;                  /* into the form; "" = open network */
+};
+
+/*
+ * The changes to the Stored networks a valid form asks for, deletes first. Rows: "ssid",
+ * "wpass", "wold" (the stored name the row showed), then "ssid1"/"wpass1"/"wold1", ... An
+ * empty name deletes the row's network; a new name is delete + add; an empty password keeps
+ * the stored one for the same name. A form without "wold" (an older page or script) replaces
+ * every Stored network by "ssid", as one network did before. Returns the count, or -ENOSPC.
+ */
+int node_web_wifi_plan(const struct form *f, const char *const *stored, size_t n_stored,
+		       struct node_web_wifi_op *ops, size_t max);
+
 struct node_web_page_ctx {
 	const char *device_id;
 	const char *fw_version; /* the Application's version, "Firmware <v>" */
-	const char *ssid;       /* stored Wi-Fi network, "" = none */
+	const char *ssid;       /* stored Wi-Fi network, "" = none (used when wifi is NULL) */
+	const struct node_web_wifi *wifi; /* the networks card and access points; may be NULL */
 	const char *diag_json;  /* node_diag_json() text for the Status tab */
 	const char *csrf;       /* this boot's CSRF token */
 	const char *msg;        /* NULL, or a message shown above the tabs */
@@ -48,7 +118,7 @@ void node_web_render_token(struct node_html *out, const char *token, const char 
 			   const char *api_path);
 
 /*
- * Checks every form field (Wi-Fi, core and Application Fields, admin password). 0, or
+ * Checks every form field (Wi-Fi networks, core and Application Fields, admin password). 0, or
  * -EINVAL with the user message of the first bad field in msg ("MQTT port: 1-65535").
  */
 int node_web_validate(const struct form *f, char *msg, size_t len);

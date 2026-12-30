@@ -214,6 +214,11 @@ static const char *const base[][2] = {
 	{"csrf", "0123456789abcdef0123456789abcdef"},
 	{"ssid", "HomeNet"},
 	{"wpass", ""},
+	{"roam", "1"},
+	{"roam_rssi", "-70"},
+	{"roam_hyst", "8"},
+	{"roam_scan", "300"},
+	{"roam_hold", "600"},
 	{"host", "broker.lan"},
 	{"port", "1883"},
 	{"user", "ha"},
@@ -240,7 +245,8 @@ static const char *const base[][2] = {
 };
 
 const char *const web_form_keys[] = {
-	"ssid",   "wpass", "host",   "port",        "user", "mpass", "prefix",
+	"ssid",   "wpass", "roam", "roam_rssi", "roam_hyst", "roam_scan", "roam_hold",
+	"host",   "port",        "user", "mpass", "prefix",
 	"discovery", "max_bri", "t_offset", "led_boot", "fx_reverse", "mode", "lpr",
 	"offset", "big",   "apikey", "relay1_auto", "th_interval", "note_a", "note_b",
 	"ntp",  "tz",    "fw_url",
@@ -249,21 +255,22 @@ const char *const web_form_keys[] = {
 
 static char body[2048];
 
-void web_form2(struct form *f, const char *k1, const char *v1, const char *k2, const char *v2)
+void web_formv(struct form *f, const char *const (*kv)[2], size_t nkv)
 {
+	bool used[16] = {false};
 	size_t n = 0;
-	bool used1 = false, used2 = false;
 
+	zassert_true(nkv <= ARRAY_SIZE(used));
 	body[0] = '\0';
 	for (size_t i = 0; i < ARRAY_SIZE(base); i++) {
 		const char *k = base[i][0], *v = base[i][1];
 
-		if (k1 && !strcmp(k, k1)) {
-			v = v1;
-			used1 = true;
-		} else if (k2 && !strcmp(k, k2)) {
-			v = v2;
-			used2 = true;
+		for (size_t j = 0; j < nkv; j++) {
+			if (kv[j][0] && !strcmp(k, kv[j][0])) {
+				v = kv[j][1];
+				used[j] = true;
+				break;
+			}
 		}
 		if (!v) {
 			continue;
@@ -272,14 +279,20 @@ void web_form2(struct form *f, const char *k1, const char *v1, const char *k2, c
 		zassert_true(n < sizeof(body));
 	}
 	/* Keys not in the base form (e.g. api_token) are added at the end. */
-	if (k1 && !used1 && v1) {
-		n += snprintf(body + n, sizeof(body) - n, "&%s=%s", k1, v1);
-	}
-	if (k2 && !used2 && v2) {
-		n += snprintf(body + n, sizeof(body) - n, "&%s=%s", k2, v2);
+	for (size_t j = 0; j < nkv; j++) {
+		if (kv[j][0] && !used[j] && kv[j][1]) {
+			n += snprintf(body + n, sizeof(body) - n, "&%s=%s", kv[j][0], kv[j][1]);
+		}
 	}
 	zassert_true(n < sizeof(body));
 	form_parse(f, body);
+}
+
+void web_form2(struct form *f, const char *k1, const char *v1, const char *k2, const char *v2)
+{
+	const char *const kv[2][2] = {{k1, v1}, {k2, v2}};
+
+	web_formv(f, kv, 2);
 }
 
 void web_form(struct form *f, const char *key, const char *val)

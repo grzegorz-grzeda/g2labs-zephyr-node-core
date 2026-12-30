@@ -53,7 +53,7 @@ Non-goals:
 | D8 | Configuration page: a Wi-Fi networks card with the Stored networks (SSID, signal, connected / visible / not visible), Add / Edit / Delete, and a Scan button whose results fill the SSID. An empty password on edit keeps the stored one. | grill Q8 |
 | D9 | No Candidate visible: retry forever, as today. Setup mode only when no network is stored. | grill Q9 |
 | D10 | Saving networks uses the same protection as today's Wi-Fi field. Passwords never go back to the browser (only "set" / "none") and never reach the log. | grill Q12 |
-| D11 | Changing an SSID = delete + add. Adding a network while connected does not disconnect; it joins the next scan. Deleting the connected network disconnects and selects again. Deleting the last one opens Setup mode on the next attempt, as today. | grill Q13 |
+| D11 | Changing an SSID = delete + add. Adding a network while connected does not disconnect; it joins the next scan. Deleting the connected network disconnects and selects again. Deleting the last one opens Setup mode on the next attempt, as today. On the page every save restarts the Node, so there changes apply after the restart (ISSUE-0015). | grill Q13 |
 | D12 | Open (empty password) or WPA2-PSK, as today. | grill Q14 |
 | D13 | Setup mode scans once before the AP comes up and keeps the result, so the page shows the visible networks at once. The Scan button refreshes it; a phone on the setup AP may lose the link for about 2 s. | grill Q15, owner addition |
 | D14 | MINOR release (new Fields only, no wire-contract break). | grill Q10 |
@@ -77,7 +77,7 @@ Security:
 ## Interfaces and contracts
 
 - Settings: Zephyr `wifi_credentials` keys unchanged; new Field keys under `node/` `roam`, `roam_rssi`, `roam_hyst`, `roam_scan`, `roam_hold` (flag `NODE_FF_NODE_KEY`; over SMP as `node/<key>`).
-- HTTP: new routes on the Configuration page for the network list, scan and network save/delete. Names fixed in ISSUE-0015; existing routes unchanged (ADR-0003).
+- HTTP: no new route (ADR-0003). The networks are rows of the main form on `/save`: `ssid`/`wpass`/`wold`, then `ssid1`/`wpass1`/`wold1`, …; a form without `wold` keeps the one-network meaning. The Scan button posts `act=wifi_scan`.
 - C API: `include/node/wifi_roam.h` (`node_roam_*`, ISSUE-0013); `node_wifi_next()` stays for the 0/1 path.
 
 ## Testing strategy

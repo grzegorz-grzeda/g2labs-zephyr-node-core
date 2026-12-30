@@ -96,10 +96,6 @@ int node_wifi_scan_results(struct node_wifi_seen *out, size_t max);
 /* Scans and waits for the result (Setup mode, before the AP comes up). */
 int node_wifi_prescan(k_timeout_t timeout);
 int node_wifi_stored_count(void);
-/* After a network was added: with 2+ stored, Roaming starts from the current link. */
-void node_wifi_networks_changed(void);
-/* Deletes a Stored network; if the link uses it, disconnects and selects again. */
-int node_wifi_forget(const char *ssid);
 /* A copy of the Candidate table; *roaming: the link follows the Roaming path. */
 void node_wifi_roam_snapshot(struct node_roam *out, bool *roaming);
 #endif

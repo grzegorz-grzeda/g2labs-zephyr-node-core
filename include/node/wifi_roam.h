@@ -130,12 +130,6 @@ void node_roam_adopt(struct node_roam *r, int idx);
 /* The link went down without a switch in progress. */
 void node_roam_disconnected(struct node_roam *r);
 
-/*
- * The Stored network was deleted: its rows go. Returns true when the connected Candidate was
- * one of them (the caller disconnects and selects again).
- */
-bool node_roam_forget(struct node_roam *r, const char *ssid, size_t ssid_len);
-
 /* Delay to the next Background scan: 0 = none (disabled or not connected). */
 uint32_t node_roam_next_scan_ms(const struct node_roam *r, const struct node_roam_params *p);
 

@@ -266,30 +266,6 @@ void node_roam_disconnected(struct node_roam *r)
 	r->prev = -1;
 }
 
-bool node_roam_forget(struct node_roam *r, const char *ssid, size_t ssid_len)
-{
-	bool was_cur = false;
-
-	for (int i = 0; i < CONFIG_NODE_WIFI_CANDIDATES_MAX; i++) {
-		if (!r->c[i].used || !same_ssid(&r->c[i], ssid, ssid_len)) {
-			continue;
-		}
-		if (i == r->cur) {
-			was_cur = true;
-			r->cur = -1;
-		}
-		if (i == r->target) {
-			r->target = -1;
-			r->switching = false;
-		}
-		if (i == r->prev) {
-			r->prev = -1;
-		}
-		memset(&r->c[i], 0, sizeof(r->c[i]));
-	}
-	return was_cur;
-}
-
 uint32_t node_roam_next_scan_ms(const struct node_roam *r, const struct node_roam_params *p)
 {
 	if (!p->enable || r->cur < 0) {
@@ -326,8 +302,8 @@ void node_roam_params_get(struct node_roam_params *p)
 
 #define ROAM_FF (NODE_FF_SMP_WRITABLE | NODE_FF_NODE_KEY)
 
-/* Not on the page yet (tab NULL): shell and SMP only. */
-Z_NODE_FIELDS_DEFINE(0_, g12_roam, NULL, "Roaming", NODE_FG_GRID, NULL,
+/* On the Wi-Fi tab, after the networks (SPEC-0003 D7). */
+Z_NODE_FIELDS_DEFINE(0_, g12_roam, "Wi-Fi", "Roaming", NODE_FG_GRID, NULL,
 		     NODE_FIELD_BOOL("roam", "Roaming", node_roam_cfg.roam, ROAM_FF),
 		     NODE_FIELD_INT("roam_rssi", "Switch below (dBm)", node_roam_cfg.roam_rssi,
 				    -90, -50, ROAM_FF),

@@ -19,9 +19,12 @@
 #include <zephyr/logging/log.h>
 #include <zephyr/net/http/server.h>
 #include <zephyr/net/http/service.h>
+#include <zephyr/net/net_if.h>
+#include <zephyr/net/net_mgmt.h>
 #include <zephyr/net/socket.h>
 #include <zephyr/net/wifi.h>
 #include <zephyr/net/wifi_credentials.h>
+#include <zephyr/net/wifi_mgmt.h>
 #include <zephyr/random/random.h>
 #include <zephyr/shell/shell.h>
 #include <node/config.h>
@@ -46,6 +49,8 @@ LOG_MODULE_DECLARE(node, CONFIG_NODE_LOG_LEVEL);
 
 #define PASS_MIN     8
 #define BODY_MAX     2048
+/* Longest wait for a scan asked for on the page. */
+#define SCAN_WAIT_S  8
 #define AP_URL       "http://192.168.4.1/"
 #define HOST_MAX     48
 #define ADMIN_MAX    64 /* admin Field storage */
@@ -85,41 +90,154 @@ static void wipe(void *p, size_t n)
 	}
 }
 
-/* ---- Wi-Fi network (one stored) ---- */
+/* ---- Wi-Fi networks (SPEC-0003) ---- */
 
-static void ssid_cb(void *arg, const char *ssid, size_t len)
+struct stored {
+	char ssid[NODE_WEB_NETS_MAX][WIFI_SSID_MAX_LEN + 1];
+	const char *list[NODE_WEB_NETS_MAX];
+	size_t n;
+};
+
+static void stored_cb(void *arg, const char *ssid, size_t len)
 {
-	char *dst = arg;
+	struct stored *st = arg;
 
-	if (!dst[0]) {
-		snprintf(dst, WIFI_SSID_MAX_LEN + 1, "%.*s", (int)len, ssid);
+	if (st->n < NODE_WEB_NETS_MAX && len <= WIFI_SSID_MAX_LEN) {
+		snprintf(st->ssid[st->n], sizeof(st->ssid[0]), "%.*s", (int)len, ssid);
+		st->list[st->n] = st->ssid[st->n];
+		st->n++;
 	}
 }
 
-static void current_ssid(char *dst)
+static void stored_get(struct stored *st)
 {
-	dst[0] = '\0';
-	wifi_credentials_for_each_ssid(ssid_cb, dst);
+	memset(st, 0, sizeof(*st));
+	wifi_credentials_for_each_ssid(stored_cb, st);
+}
+
+/* The networks card's data; HTTP server thread, under buf_lock. */
+static struct {
+	struct stored st;
+	struct node_web_net nets[NODE_WEB_NETS_MAX];
+	struct node_wifi_seen scan[CONFIG_NODE_WIFI_SCAN_MAX];
+	struct node_web_seen seen[CONFIG_NODE_WIFI_SCAN_MAX];
+	struct node_roam roam;
+	struct node_web_ap aps[CONFIG_NODE_WIFI_CANDIDATES_MAX];
+	struct node_web_wifi w;
+} wv;
+
+static bool stored_secured(const char *ssid)
+{
+	struct wifi_credentials_personal c;
+	bool secured;
+
+	if (wifi_credentials_get_by_ssid_personal_struct(ssid, strlen(ssid), &c)) {
+		return false;
+	}
+	secured = c.header.type != WIFI_SECURITY_TYPE_NONE || c.password_len > 0;
+	wipe(&c, sizeof(c));
+	return secured;
+}
+
+static const struct node_web_wifi *wifi_view(void)
+{
+	struct wifi_iface_status link = {0};
+	int64_t now = k_uptime_get();
+	bool up;
+	int ns;
+
+	stored_get(&wv.st);
+	up = net_mgmt(NET_REQUEST_WIFI_IFACE_STATUS, net_if_get_wifi_sta(), &link,
+		      sizeof(link)) == 0 &&
+	     link.state >= WIFI_STATE_ASSOCIATED;
+	link.ssid[sizeof(link.ssid) - 1] = '\0';
+	ns = node_wifi_scan_results(wv.scan, ARRAY_SIZE(wv.scan));
+	for (int i = 0; i < ns; i++) {
+		wv.seen[i] = (struct node_web_seen){
+			.ssid = wv.scan[i].ssid,
+			.rssi = wv.scan[i].rssi,
+			.secured = wv.scan[i].secured,
+		};
+	}
+	for (size_t i = 0; i < wv.st.n; i++) {
+		struct node_web_net *n = &wv.nets[i];
+
+		*n = (struct node_web_net){
+			.ssid = wv.st.ssid[i],
+			.secured = stored_secured(wv.st.ssid[i]),
+		};
+		if (up && !strcmp(link.ssid, n->ssid)) {
+			n->state = NODE_WEB_NET_CONNECTED;
+			n->rssi = (int8_t)link.rssi;
+			continue;
+		}
+		/* scan results are strongest first: the first match is the best AP */
+		for (int k = 0; k < ns; k++) {
+			if (!strcmp(wv.scan[k].ssid, n->ssid)) {
+				n->state = NODE_WEB_NET_VISIBLE;
+				n->rssi = wv.scan[k].rssi;
+				break;
+			}
+		}
+	}
+	node_wifi_roam_snapshot(&wv.roam, &wv.w.roaming);
+	wv.w.n_aps = 0;
+	for (int i = 0; i < CONFIG_NODE_WIFI_CANDIDATES_MAX && wv.w.roaming; i++) {
+		const struct node_roam_cand *c = &wv.roam.c[i];
+
+		if (!c->used) {
+			continue;
+		}
+		wv.aps[wv.w.n_aps++] = (struct node_web_ap){
+			.ssid = c->ssid,
+			.bssid = c->bssid,
+			.rssi = c->rssi,
+			.smooth = (int8_t)node_roam_ewma_dbm(c),
+			.age_s = (uint32_t)((now - c->seen_ms) / 1000),
+			.fails = c->fails,
+			.switches = c->switches,
+			.current = i == wv.roam.cur,
+		};
+	}
+	wv.w.nets = wv.nets;
+	wv.w.n_nets = wv.st.n;
+	wv.w.seen = wv.seen;
+	wv.w.n_seen = (size_t)ns;
+	wv.w.aps = wv.aps;
+	wv.w.scanning = node_wifi_scan_busy();
+	return &wv.w;
 }
 
 static int save_wifi(void)
 {
-	char cur[WIFI_SSID_MAX_LEN + 1];
-	const char *ssid = form_get(&form, "ssid"), *pass = form_get(&form, "wpass");
+	static struct node_web_wifi_op ops[2 * NODE_WEB_NETS_MAX];
+	int n, rc = 0;
 
-	current_ssid(cur);
-	if (!strcmp(cur, ssid) && !*pass) {
-		return 0; /* same network, password kept */
+	stored_get(&wv.st);
+	n = node_web_wifi_plan(&form, wv.st.list, wv.st.n, ops, ARRAY_SIZE(ops));
+	if (n < 0) {
+		return n;
 	}
-	/* One network: replace whatever is stored. */
-	while (cur[0]) {
-		wifi_credentials_delete_by_ssid(cur, strlen(cur));
-		current_ssid(cur);
+	for (int i = 0; i < n && !rc; i++) {
+		const struct node_web_wifi_op *o = &ops[i];
+
+		if (o->del) {
+			rc = wifi_credentials_delete_by_ssid(o->ssid, strlen(o->ssid));
+		} else {
+			enum wifi_security_type t =
+				*o->pass ? WIFI_SECURITY_TYPE_PSK : WIFI_SECURITY_TYPE_NONE;
+
+			rc = wifi_credentials_set_personal(o->ssid, strlen(o->ssid), t, NULL, 0,
+							   o->pass, strlen(o->pass), 0, 0, 0);
+		}
+		if (rc) {
+			LOG_ERR("Wi-Fi network %s: %d", o->del ? "delete" : "store", rc);
+		} else {
+			LOG_INF("Wi-Fi network \"%s\" %s", o->ssid, o->del ? "deleted" : "stored");
+		}
 	}
-	return wifi_credentials_set_personal(ssid, strlen(ssid),
-					     *pass ? WIFI_SECURITY_TYPE_PSK
-						   : WIFI_SECURITY_TYPE_NONE,
-					     NULL, 0, pass, strlen(pass), 0, 0, 0);
+	wipe(ops, sizeof(ops));
+	return rc;
 }
 
 /* ---- pages ---- */
@@ -144,7 +262,11 @@ static void render_form(const char *msg)
 	node_fota_status(&fota);
 	ctx.fota = &fota;
 #endif
-	current_ssid(ssid);
+	ssid[0] = '\0';
+	ctx.wifi = wifi_view();
+	if (ctx.wifi->n_nets > 0) {
+		snprintf(ssid, sizeof(ssid), "%s", ctx.wifi->nets[0].ssid);
+	}
 	diag[0] = '\0';
 #if defined(CONFIG_NODE_DIAG)
 	if (node_diag_json(diag, sizeof(diag)) < 0) {
@@ -403,6 +525,18 @@ static int save_all(void)
 /* act=<name>: the token buttons and the Application's actions; nothing else is saved. */
 static void act(const char *name, struct http_response_ctx *rsp)
 {
+	if (!strcmp(name, "wifi_scan")) {
+		/* Waits for the scan (a few seconds), then the page shows the list (#wifi). */
+		int rc = node_wifi_prescan(K_SECONDS(SCAN_WAIT_S));
+
+		if (rc) {
+			LOG_WRN("scan from the page: %d", rc);
+		}
+		send_empty(rsp, HTTP_303_SEE_OTHER);
+		rsp->headers = to_page_hdr;
+		rsp->header_count = ARRAY_SIZE(to_page_hdr);
+		return;
+	}
 	if (!strcmp(name, "token_new") || !strcmp(name, "token_off")) {
 		if (token_action(name[6] == 'n')) {
 			render_form("Storing the token failed");
