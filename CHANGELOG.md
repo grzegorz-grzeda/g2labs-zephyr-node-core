@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- MQTT reconnects after a lost network-up event. Its state came only from `NET_EVENT_L4_*`, and the net_mgmt event queue (5 events) can drop one, so after a short Wi-Fi drop the client could wait offline with the link up (iot-11, 2026-12-30: no attempt for 3 h). The offline wait now checks the station's IPv4 address every 60 s. A session also ends after 2 PINGREQs without a PINGRESP: Zephyr only counts them.
+
 ## [0.3.0-rc.1] - 2026-12-30
 
 Pre-release for the on-device roaming check (ISSUE-0016): roaming, the networks card and Setup mode scan are not yet checked on a board.

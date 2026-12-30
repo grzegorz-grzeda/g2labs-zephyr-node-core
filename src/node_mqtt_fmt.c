@@ -515,6 +515,16 @@ void node_mqtt_conn_result(struct node_mqtt_conn_policy *p, bool tcp_ok, int on_
 	p->delay_ms = node_mqtt_backoff_next(&p->b) * 1000U;
 }
 
+bool node_mqtt_link_missed(bool kicked, bool link_ready)
+{
+	return !kicked && link_ready;
+}
+
+bool node_mqtt_ping_lost(int unacked)
+{
+	return unacked >= NODE_MQTT_PINGS_LOST;
+}
+
 int node_mqtt_disc_publish(struct node_mqtt_disc *d, const char *component, const char *suffix,
 			   const char *json)
 {

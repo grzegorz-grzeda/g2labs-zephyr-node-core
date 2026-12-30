@@ -27,6 +27,7 @@
 #include <zephyr/net/conn_mgr_monitor.h>
 #include <zephyr/net/mqtt.h>
 #include <zephyr/net/net_event.h>
+#include <zephyr/net/net_if.h>
 #include <zephyr/net/net_mgmt.h>
 #include <zephyr/net/socket.h>
 #include <zephyr/random/random.h>
@@ -583,6 +584,10 @@ static int session(void)
 			rc = mqtt_live(&client);
 			rc = rc == -EAGAIN ? 0 : rc;
 		}
+		if (rc == 0 && node_mqtt_ping_lost(client.unacked_ping)) {
+			LOG_WRN("broker silent: %d pings unanswered", client.unacked_ping);
+			rc = -ETIMEDOUT;
+		}
 		if (rc == 0 && connected && !ready) {
 			LOG_INF("connected to %s:%u", host, port);
 			in_session = true;
@@ -616,6 +621,19 @@ static int session(void)
 	}
 	in_session = false;
 	return result;
+}
+
+/* The station (or default) interface is up with an IPv4 address, as L4_CONNECTED reports. */
+static bool link_ready(void)
+{
+#if defined(CONFIG_NODE_WIFI)
+	struct net_if *iface = net_if_get_wifi_sta(); /* not the Setup mode AP */
+#else
+	struct net_if *iface = net_if_get_default();
+#endif
+
+	return iface != NULL && net_if_is_up(iface) &&
+	       net_if_ipv4_get_global_addr(iface, NET_ADDR_PREFERRED) != NULL;
 }
 
 /*
@@ -663,7 +681,14 @@ static void thread_main(void *p1, void *p2, void *p3)
 		}
 		if (!atomic_get(&online)) {
 			/* A network-up kick is kept for the back-off below. */
-			kicked = k_sem_take(&kick, K_SECONDS(60)) == 0 || kicked;
+			bool got = k_sem_take(&kick, K_SECONDS(60)) == 0;
+
+			if (node_mqtt_link_missed(got, link_ready())) {
+				LOG_WRN("network up without its event: connecting");
+				atomic_set(&online, 1);
+				got = true;
+			}
+			kicked = got || kicked;
 			continue;
 		}
 		back_off(&policy, kicked); /* at most 60 s: well inside the watchdog */

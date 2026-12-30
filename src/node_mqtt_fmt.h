@@ -172,4 +172,15 @@ struct node_mqtt_conn_policy {
 uint32_t node_mqtt_conn_next_delay_ms(struct node_mqtt_conn_policy *p, bool kicked);
 void node_mqtt_conn_result(struct node_mqtt_conn_policy *p, bool tcp_ok, int on_connected_rc);
 
+/*
+ * The offline wait ended without a network-up event (kicked false) while the link is ready:
+ * the event was lost (the net_mgmt event queue drops events), so the client goes online.
+ */
+bool node_mqtt_link_missed(bool kicked, bool link_ready);
+
+/* PINGREQs without a PINGRESP after which a session is dead (the broker gives up at 1.5). */
+#define NODE_MQTT_PINGS_LOST 2
+
+bool node_mqtt_ping_lost(int unacked);
+
 #endif /* NODE_MQTT_FMT_H_ */

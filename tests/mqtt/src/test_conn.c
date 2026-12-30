@@ -87,3 +87,21 @@ ZTEST(mqtt_conn, test_kick_never_shortens_the_gap_below_5_s)
 	node_mqtt_conn_result(&p, true, 0);
 	zassert_true(node_mqtt_conn_next_delay_ms(&p, true) >= 5000, "after a session too");
 }
+
+/* iot-11, 2026-12-30: a lost network-up event left MQTT offline for 3 h with the link up. */
+ZTEST(mqtt_conn, test_link_up_without_the_event_goes_online)
+{
+	zassert_true(node_mqtt_link_missed(false, true), "event lost, link ready");
+	zassert_false(node_mqtt_link_missed(true, true), "the event came: nothing missed");
+	zassert_false(node_mqtt_link_missed(false, false), "really offline");
+	zassert_false(node_mqtt_link_missed(true, false));
+}
+
+ZTEST(mqtt_conn, test_session_ends_after_two_unanswered_pings)
+{
+	zassert_false(node_mqtt_ping_lost(0));
+	zassert_false(node_mqtt_ping_lost(1), "one PINGRESP may still be on its way");
+	zassert_true(node_mqtt_ping_lost(2));
+	zassert_true(node_mqtt_ping_lost(INT8_MAX));
+	zassert_false(node_mqtt_ping_lost(-1));
+}
