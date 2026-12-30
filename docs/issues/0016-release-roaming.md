@@ -29,3 +29,4 @@ Bench board only with a dev-key build. Field Nodes get it through zled's own rel
 
 ## Log
 - 2026-12-30: ISSUE-0013..0015 and the review fixes are on `main` (f5c766f): unit tests 637/637, `samples/minimal` builds with and without MQTT. Waiting on the owner: the checks above need a bench board with a dev-key build and two APs, one of which is switched off by hand. Not tagged: ISSUE-0010 holds `v0.2.0` and is not released yet.
+- 2026-12-30: `v0.3.0-rc.1` prepared (VERSION, CHANGELOG) so zled 1.1.0-rc.2 can carry it to iot-06 for these checks; the owner tags. The final `v0.3.0` follows the checks.

@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.3.0-rc.1] - 2026-12-30
+
+Pre-release for the on-device roaming check (ISSUE-0016): roaming, the networks card and Setup mode scan are not yet checked on a board.
+
 ### Added
 
 - Roaming decisions (ISSUE-0013): `<node/wifi_roam.h>` with the Candidate table (RAM telemetry: last and smoothed RSSI, last seen, failed connects, switches), strongest-Candidate choice with fallback, the switch rule of ADR-0004 and the failed-switch block; Fields `roam`, `roam_rssi`, `roam_hyst`, `roam_scan`, `roam_hold` under `node/` (smp-writable) with Kconfig defaults (`CONFIG_NODE_WIFI_ROAM*`, `CONFIG_NODE_WIFI_CANDIDATES_MAX`).
