@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-30
+
+The code of 0.3.0-rc.1 plus the MQTT reconnect fix, released at the owner's request. Checked on a board with one Stored network only (iot-06, zled 1.1.0-rc.2): it boots, connects, and the image is confirmed. Roaming with 2 or more networks, the Setup mode scan and the MQTT fix have not been checked on a board yet (ISSUE-0016 stays open).
+
+### Added
+
+- Up to 4 Wi-Fi networks, with roaming to the strongest by signal (SPEC-0003, ADR-0004). They are edited on the configuration page, which also has a scan list and Roaming settings under `node/`. Diagnostics add `"bssid"` and `"networks"`. Full list: 0.3.0-rc.1 below.
+
 ### Fixed
 
 - MQTT reconnects after a lost network-up event. Its state came only from `NET_EVENT_L4_*`, and the net_mgmt event queue (5 events) can drop one, so after a short Wi-Fi drop the client could wait offline with the link up (iot-11, 2026-12-30: no attempt for 3 h). The offline wait now checks the station's IPv4 address every 60 s. A session also ends after 2 PINGREQs without a PINGRESP: Zephyr only counts them.
