@@ -2,7 +2,7 @@
 id: ISSUE-0016
 type: issue
 title: On-device roaming check and release
-status: ready
+status: needs-info
 spec: SPEC-0003
 group: wifi
 labels: [release, wifi]
@@ -26,3 +26,6 @@ Closes SPEC-0003 with the on-device checks and the MINOR tag.
 
 ## Notes for the agent
 Bench board only with a dev-key build. Field Nodes get it through zled's own release, not here.
+
+## Log
+- 2026-12-30: ISSUE-0013..0015 and the review fixes are on `main` (f5c766f): unit tests 637/637, `samples/minimal` builds with and without MQTT. Waiting on the owner: the checks above need a bench board with a dev-key build and two APs, one of which is switched off by hand. Not tagged: ISSUE-0010 holds `v0.2.0` and is not released yet.
