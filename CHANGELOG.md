@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 
 - Roaming decisions (ISSUE-0013): `<node/wifi_roam.h>` with the Candidate table (RAM telemetry: last and smoothed RSSI, last seen, failed connects, switches), strongest-Candidate choice with fallback, the switch rule of ADR-0004 and the failed-switch block; Fields `roam`, `roam_rssi`, `roam_hyst`, `roam_scan`, `roam_hold` under `node/` (smp-writable) with Kconfig defaults (`CONFIG_NODE_WIFI_ROAM*`, `CONFIG_NODE_WIFI_CANDIDATES_MAX`).
+- Wi-Fi with 2+ Stored networks (ISSUE-0014): each attempt scans and connects by SSID + BSSID to the strongest Candidate, then the next; Background scans while connected (300 s, 60 s while weak) and switches per ADR-0004; one log line per switch. 0 or 1 network keeps the old path with no scans. The `node-core` snippet allows 4 Stored networks (`CONFIG_WIFI_CREDENTIALS_MAX_ENTRIES=4`). Setup mode scans once before its AP comes up. Diagnostics JSON adds `"bssid"` and `"networks"` after `"channel"`; `NODE_DIAG_JSON_MAX` is 704.
 - `NODE_FF_NODE_KEY` and `node_field_tree()`: a Field stored under `node/<key>`; settings over SMP accept such a Field only as `node/<key>`.
 - Design docs: SPEC-0003 (multiple Wi-Fi networks with signal-based roaming), ADR-0004 (the Node picks and switches its network by signal), ISSUE-0013 to ISSUE-0016.
 

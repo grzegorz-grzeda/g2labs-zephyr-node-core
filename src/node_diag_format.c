@@ -118,6 +118,10 @@ int node_diag_format(char *buf, size_t len, const struct node_diag_values *v)
 	put_raw(&o, num);
 	put_str(&o, "ssid", v->ssid);
 	put_num(&o, "channel", "%u", v->channel);
+	if (v->bssid != NULL) {
+		put_str(&o, "bssid", v->bssid);
+		put_num(&o, "networks", "%u", v->networks);
+	}
 	put_str(&o, "ip", v->ip);
 	put_num(&o, "uptime", "%u", (unsigned int)v->uptime_s);
 	put_str(&o, "reset", v->reset);

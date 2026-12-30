@@ -102,5 +102,4 @@ Security:
 ## Risks / Open questions
 
 - Scan disruption on ESP32-C6 (single radio): if MQTT or the Application suffers, raise the default `scan_interval` or scan only while weak.
-- Connect by BSSID through Zephyr's `wifi_connect_req_params.bssid` on the ESP32 driver: to be checked in ISSUE-0014; fallback is connect by SSID only (then the driver picks the AP).
-- RSSI of the current AP while connected: from `NET_REQUEST_WIFI_IFACE_STATUS` versus from the scan; ISSUE-0014 picks one and the smoothing uses it.
+- Connect by BSSID and the RSSI source: answered in ISSUE-0014 (BSSID connect works on the ESP32 driver; RSSI from the scan, else the interface status).

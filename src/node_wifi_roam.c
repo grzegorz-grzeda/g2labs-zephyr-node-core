@@ -246,6 +246,15 @@ void node_roam_connected(struct node_roam *r)
 	r->tried = 0;
 }
 
+void node_roam_adopt(struct node_roam *r, int idx)
+{
+	if (idx < 0 || idx >= CONFIG_NODE_WIFI_CANDIDATES_MAX || !r->c[idx].used) {
+		return;
+	}
+	r->target = idx;
+	node_roam_connected(r);
+}
+
 void node_roam_disconnected(struct node_roam *r)
 {
 	/* The disconnect of a switch is expected: the switch's connect result decides. */

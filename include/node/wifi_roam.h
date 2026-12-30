@@ -121,6 +121,12 @@ void node_roam_switch_aborted(struct node_roam *r);
 /* The connect to the target succeeded. */
 void node_roam_connected(struct node_roam *r);
 
+/*
+ * Already connected to slot idx without node_roam_attempt() (a second network was added while
+ * on the old path): Roaming starts from there. Ignored for a bad or unused slot.
+ */
+void node_roam_adopt(struct node_roam *r, int idx);
+
 /* The link went down without a switch in progress. */
 void node_roam_disconnected(struct node_roam *r);
 

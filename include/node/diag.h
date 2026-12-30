@@ -16,17 +16,20 @@ extern "C" {
 #endif
 
 /*
- * Buffer that holds the worst-case diagnostics JSON (631 bytes: 32-char SSID of control
- * characters escaped to 6 bytes each, the longest of every other value, 95-byte extra,
- * "devkey":true).
+ * Buffer that holds the worst-case diagnostics JSON (682 bytes: 32-char SSID of control
+ * characters escaped to 6 bytes each, the longest of every other value incl. "bssid" and
+ * "networks", 95-byte extra, "devkey":true).
  */
-#define NODE_DIAG_JSON_MAX 640
+#define NODE_DIAG_JSON_MAX 704
 
 /* Inputs of the diagnostics JSON. NULL strings print as "" (time/synced: see below). */
 struct node_diag_values {
 	int rssi;
 	const char *ssid;     /* untrusted (any network name): JSON-escaped */
 	unsigned int channel;
+	/* "aa:bb:cc:dd:ee:ff" of the AP; NULL: "bssid" and "networks" are left out */
+	const char *bssid;
+	unsigned int networks; /* Stored networks (SPEC-0003 R5) */
 	const char *ip;
 	uint32_t uptime_s;
 	const char *reset;    /* reset cause text, e.g. "power-on", "watchdog: sysworkq" */
@@ -40,7 +43,8 @@ struct node_diag_values {
 
 /*
  * Formats zled's diagnostics JSON, with the versions appended last:
- * {"rssi":..,"ssid":"..","channel":..,"ip":"..","uptime":..,"reset":".."<extra>,
+ * {"rssi":..,"ssid":"..","channel":..[,"bssid":"..","networks":..],"ip":"..","uptime":..,
+ *  "reset":".."<extra>,
  *  "time":..,"synced":..,"app":"..","node":".."}
  * Returns the length written (without the NUL), or -ENOSPC if it does not fit in len.
  */

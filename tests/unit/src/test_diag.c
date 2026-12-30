@@ -206,6 +206,8 @@ ZTEST(node_diag, test_true_worst_case_fits_node_diag_json_max)
 		.rssi = -128,
 		.ssid = ssid,
 		.channel = 255,
+		.bssid = "ff:ff:ff:ff:ff:ff",
+		.networks = UINT32_MAX,
 		.ip = "255.255.255.255",
 		.uptime_s = UINT32_MAX,
 		.reset = reset,
@@ -392,4 +394,23 @@ ZTEST(node_diag, test_reset_cause_none_or_unnamed_is_unknown)
 		zassert_not_null(got, "flags 0x%x", cases[i]);
 		zassert_str_equal(got, "unknown", "flags 0x%x", cases[i]);
 	}
+}
+
+/* SPEC-0003 R5: the AP and the Stored network count, after the channel, when known. */
+ZTEST(node_diag, test_bssid_and_networks_follow_the_channel)
+{
+	struct node_diag_values v = base();
+	static const char want[] =
+		"{\"rssi\":-61,\"ssid\":\"home\",\"channel\":6,\"bssid\":\"aa:00:00:00:00:01\","
+		"\"networks\":2,\"ip\":\"192.168.1.23\","
+		"\"uptime\":3600,\"reset\":\"power-on\",\"time\":null,\"synced\":null,"
+		"\"app\":\"1.4.0\",\"node\":\"0.1.0\"}";
+	char buf[384];
+	int rc;
+
+	v.bssid = "aa:00:00:00:00:01";
+	v.networks = 2;
+	rc = node_diag_format(buf, sizeof(buf), &v);
+	zassert_equal(rc, (int)strlen(want), "rc %d", rc);
+	zassert_str_equal(buf, want);
 }

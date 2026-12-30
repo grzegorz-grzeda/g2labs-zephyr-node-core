@@ -92,6 +92,14 @@ int node_diag_json(char *buf, size_t len)
 		net_addr_ntop(NET_AF_INET, addr, ip, sizeof(ip));
 	}
 	st.ssid[sizeof(st.ssid) - 1] = '\0';
+#if defined(CONFIG_NODE_WIFI)
+	char bssid[sizeof("aa:bb:cc:dd:ee:ff")];
+
+	snprintf(bssid, sizeof(bssid), "%02x:%02x:%02x:%02x:%02x:%02x", st.bssid[0], st.bssid[1],
+		 st.bssid[2], st.bssid[3], st.bssid[4], st.bssid[5]);
+	v.bssid = bssid;
+	v.networks = (unsigned int)MAX(node_wifi_stored_count(), 0);
+#endif
 	v.rssi = st.rssi;
 	v.ssid = st.ssid;
 	v.channel = st.channel;

@@ -162,6 +162,14 @@ config NODE_WIFI_CANDIDATES_MAX
 	default 8
 	range 2 32
 
+config NODE_WIFI_SCAN_MAX
+	int "Networks kept from the last scan (RAM)"
+	default 10
+	range 4 32
+	help
+	  The strongest networks of the last scan, for the Configuration
+	  page's list and the Candidate table.
+
 endmenu
 
 config NODE_BUTTON

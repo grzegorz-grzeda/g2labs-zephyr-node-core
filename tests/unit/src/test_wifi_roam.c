@@ -314,6 +314,23 @@ ZTEST(node_wifi_roam, test_aborted_switch_stays_on_the_previous_candidate)
 	zassert_equal(r.cur, a);
 }
 
+ZTEST(node_wifi_roam, test_adopt_starts_roaming_from_an_existing_link)
+{
+	int a;
+
+	node_roam_adopt(&r, 0); /* unused slot: ignored */
+	zassert_equal(r.cur, -1);
+	node_roam_adopt(&r, CONFIG_NODE_WIFI_CANDIDATES_MAX);
+	zassert_equal(r.cur, -1);
+	node_roam_scan_begin(&r);
+	a = seen("home", A1, -80, 0);
+	seen("attic", B1, -60, 0);
+	node_roam_adopt(&r, a);
+	zassert_equal(r.cur, a);
+	zassert_equal(node_roam_scan_done(&r, &p, 1000).act, NODE_ROAM_NONE);
+	zassert_equal(bg_scan(A1, -80, B1, -60, 2000).act, NODE_ROAM_SWITCH);
+}
+
 ZTEST(node_wifi_roam, test_disabled_never_scans_or_switches)
 {
 	p.enable = false;

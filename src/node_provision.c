@@ -31,6 +31,8 @@ LOG_MODULE_DECLARE(node, CONFIG_NODE_LOG_LEVEL);
 #define AP_TIMEOUT_MIN 15
 #define DNS_PORT       53
 #define DNS_TTL        60
+/* Longest wait for the Setup mode pre-scan (a full 2.4 GHz scan takes about 2-4 s). */
+#define PRESCAN_S      8
 
 static bool active;
 /* prefix + "-" + 6 Device ID chars + NUL */
@@ -129,6 +131,12 @@ int node_provision_start(void)
 	}
 	ap.ssid = (const uint8_t *)ap_ssid;
 	ap.ssid_length = strlen(ap_ssid);
+
+	/* Before the AP: nobody is on it yet, so the scan disturbs no one (SPEC-0003 D13). */
+	rc = node_wifi_prescan(K_SECONDS(PRESCAN_S));
+	if (rc != 0) {
+		LOG_WRN("setup scan: %d (the page's Scan button retries)", rc);
+	}
 
 	net_addr_pton(NET_AF_INET, AP_ADDR, &addr);
 	net_addr_pton(NET_AF_INET, AP_MASK, &mask);

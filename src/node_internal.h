@@ -74,6 +74,35 @@ void node_field_range(const struct node_field *f, char *buf, size_t len);
 void node_tenths_fmt(char *buf, size_t size, int32_t v);
 int node_web_start(void);
 void node_wifi_start(void);
+
+#if defined(CONFIG_NODE_WIFI)
+#include <zephyr/kernel.h>
+#include <node/wifi_roam.h>
+
+/* One network of the last scan (node_wifi.c, SPEC-0003). */
+struct node_wifi_seen {
+	char ssid[NODE_ROAM_SSID_MAX + 1];
+	uint8_t bssid[NODE_ROAM_BSSID_LEN];
+	int8_t rssi;
+	uint8_t channel;
+	bool secured;
+};
+
+/* Starts a scan (0), or joins the running one. The page polls node_wifi_scan_busy(). */
+int node_wifi_scan_request(void);
+bool node_wifi_scan_busy(void);
+/* Copies the last scan's networks, strongest first; returns how many. */
+int node_wifi_scan_results(struct node_wifi_seen *out, size_t max);
+/* Scans and waits for the result (Setup mode, before the AP comes up). */
+int node_wifi_prescan(k_timeout_t timeout);
+int node_wifi_stored_count(void);
+/* After a network was added: with 2+ stored, Roaming starts from the current link. */
+void node_wifi_networks_changed(void);
+/* Deletes a Stored network; if the link uses it, disconnects and selects again. */
+int node_wifi_forget(const char *ssid);
+/* A copy of the Candidate table; *roaming: the link follows the Roaming path. */
+void node_wifi_roam_snapshot(struct node_roam *out, bool *roaming);
+#endif
 int node_provision_start(void);
 bool node_provision_active(void);
 

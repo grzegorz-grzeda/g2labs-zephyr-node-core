@@ -569,7 +569,8 @@ ZTEST(node_field, test_core_tz_field_accepts_posix_tz_and_rejects_garbage)
 }
 
 /*
- * Groups come in id order: core MQTT, Topics, Roaming, Firmware, Time, then Application groups by id
+ * Groups come in id order: core MQTT, Topics, Roaming, Firmware, Time, then Application groups
+ * by id
  * (app_g40_extra registered after app_g50_test in app_fields.c, still listed before it).
  */
 ZTEST(node_field, test_groups_list_fields_in_page_order)
