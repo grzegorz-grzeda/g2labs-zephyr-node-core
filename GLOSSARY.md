@@ -14,7 +14,11 @@
 - **Field descriptor**: one table row declaring a setting: key, type, limits, default, label, tab and flags.
 - **Field group**: an ordered list of Field descriptors shown as one card on one tab of the Configuration page; core groups come before Application groups.
 - **Secret field**: a field whose value never leaves the device (passwords, API token, Wi-Fi credentials).
-- **Stored network**: Wi-Fi credentials saved on the device, used for auto-connect.
+- **Stored network**: Wi-Fi credentials saved on the device, used for auto-connect; up to 4 (SPEC-0003).
+- **Candidate**: one visible access point of a Stored network (SSID + BSSID), with its signal kept in RAM.
+- **Roaming**: the Node switching to a clearly stronger Candidate while connected (ADR-0004). _Avoid_: failover.
+- **Background scan**: a periodic Wi-Fi scan while connected, feeding the Candidate table; only with 2+ Stored networks.
+- **Hold-down**: the minimum time between two Roaming switches, also how long a Candidate that failed stays blocked.
 - **Factory reset**: erasing the settings partition with a 10 s BOOT hold; the Node then starts in Setup mode.
 
 ## Access

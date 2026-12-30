@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Design docs: SPEC-0003 (multiple Wi-Fi networks with signal-based roaming), ADR-0004 (the Node picks and switches its network by signal), ISSUE-0013 to ISSUE-0016.
+
 ## [0.1.1] - 2026-12-20
 
 ### Fixed

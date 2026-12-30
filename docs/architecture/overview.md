@@ -5,7 +5,7 @@ title: Node core architecture
 status: ready
 related: [SPEC-0001, ADR-0001, ADR-0002, ADR-0003, SPEC-0002]
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-30
 source: grill 2026-12-18; source comparison of zephyr-ha-led and zephyr-water-meter
 ---
 
@@ -19,7 +19,7 @@ The Node core is a Zephyr module that turns an ESP32-C6 board into a managed hom
 |---|---|---|
 | identity | Device ID, host and `unique_id` prefixes | `config.c` |
 | settings | Field descriptor registry, load/clamp/save, shell | `config.c`, `form.c` |
-| wifi / provision | Stored network, retry, Setup mode AP + DHCP + catch-all DNS | `wifi.c`, `provision.c` |
+| wifi / provision | Stored networks, retry, Roaming by signal with 2+ networks (ADR-0004, SPEC-0003, planned), Setup mode AP + DHCP + catch-all DNS | `wifi.c`, `provision.c` |
 | web | HTTP server, auth, CSRF, back-off, core tabs, Application tabs, API token, `/api/*` registry | `web.c` |
 | fota | HTTP pull, SMP/UDP img/os, health-gated Image confirmation | `node_fota.c`, `node_fota_state.c`, `fota_image.c`, `node_smp.c`, `node_health.c` (confirm) |
 | smp settings | write-only settings group from `smp_writable` fields | `node_smp.c` (hook), `node_smp_settings.c` (decision and write) |
