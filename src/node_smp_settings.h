@@ -25,11 +25,11 @@ enum node_smp_op {
 };
 
 #define NODE_SMP_DENY  0 /* refused; *err holds the reason (logged, not sent to the client) */
-#define NODE_SMP_WRITE 1 /* write "app/<key>": the key is name + 4 */
+#define NODE_SMP_WRITE 1 /* write "<tree>/<key>" of a Field in its own tree */
 
 /*
  * Decides an SMP settings access of `name` with the value val[0..len) (not NUL-terminated).
- * Only a write of "app/<key>" of a Field flagged NODE_FF_SMP_WRITABLE that is not a SECRET,
+ * Only a write of "<tree>/<key>" (node_field_tree(): "app" or "node") of a Field flagged NODE_FF_SMP_WRITABLE that is not a SECRET,
  * with a value of at most NODE_FIELD_STR_MAX - 1 bytes and no NUL, is allowed.
  */
 int node_smp_settings_decide(enum node_smp_op op, const char *name, const char *val, size_t len,
@@ -37,7 +37,7 @@ int node_smp_settings_decide(enum node_smp_op op, const char *name, const char *
 
 /*
  * The hook's write: decide, copy val[0..len) into a bounded buffer and NUL-terminate it,
- * node_config_set(name + 4, copy), wipe the buffer. 0 on success; a negative errno on refusal
+ * node_config_set(<key>, copy), wipe the buffer. 0 on success; a negative errno on refusal
  * (-EACCES) or validation/storage failure (node_config_set()'s rc), with *why set to the
  * decide reason or node_config_errmsg_buf() text. *why points into one static buffer: only
  * the MCUmgr work queue may call this (not the shell or the web).

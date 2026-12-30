@@ -41,6 +41,7 @@ if(CONFIG_NODE)
 		src/node_diag_format.c
 		src/node_names.c
 		src/node_wifi_step.c
+		src/node_wifi_roam.c
 		src/node_button_classify.c
 		src/node_reboot.c
 		src/node_html.c

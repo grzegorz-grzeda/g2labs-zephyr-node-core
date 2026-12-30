@@ -312,9 +312,14 @@ const struct node_field *node_field_find(const char *key)
 
 /* --- settings I/O --- */
 
-static int app_name(char *name, size_t size, const char *key)
+const char *node_field_tree(const struct node_field *f)
 {
-	int n = snprintf(name, size, "app/%s", key);
+	return (f->flags & NODE_FF_NODE_KEY) ? "node" : "app";
+}
+
+static int field_name(char *name, size_t size, const struct node_field *f)
+{
+	int n = snprintf(name, size, "%s/%s", node_field_tree(f), f->key);
 
 	return (n < 0 || (size_t)n >= size) ? -ENAMETOOLONG : 0;
 }
@@ -328,7 +333,7 @@ int node_config_set(const char *key, const char *text)
 	} scratch;
 	const struct node_field *f = node_field_find(key);
 	struct node_field tmp;
-	char name[sizeof("app/") + KEY_MAX];
+	char name[sizeof("node/") + KEY_MAX];
 	char num[24];
 	const char *value;
 	int rc;
@@ -342,7 +347,7 @@ int node_config_set(const char *key, const char *text)
 	if (f->size > sizeof(scratch)) {
 		return -ENOTSUP;
 	}
-	rc = app_name(name, sizeof(name), key);
+	rc = field_name(name, sizeof(name), f);
 	if (rc != 0) {
 		return rc;
 	}
@@ -444,7 +449,7 @@ bool node_config_is_set(const char *key)
 int node_config_clear(const char *key)
 {
 	const struct node_field *f = node_field_find(key);
-	char name[sizeof("app/") + KEY_MAX];
+	char name[sizeof("node/") + KEY_MAX];
 	int rc;
 
 	if (f == NULL) {
@@ -453,7 +458,7 @@ int node_config_clear(const char *key)
 	if (f->type != NODE_FT_SECRET) {
 		return -EINVAL;
 	}
-	rc = app_name(name, sizeof(name), key);
+	rc = field_name(name, sizeof(name), f);
 	if (rc != 0) {
 		return rc;
 	}
@@ -470,29 +475,30 @@ int node_config_clear(const char *key)
 }
 
 /*
- * The only handler of "app/": every key there is a Field. Logs keys, never values. Runs under
- * the settings lock: takes no cfg_lock (see there).
+ * Loads one stored Field of `tree` ("app" or "node"): every key there is a Field of that tree.
+ * Logs keys, never values. Runs under the settings lock: takes no cfg_lock (see there).
  */
-static int app_set(const char *key, size_t len, settings_read_cb read_cb, void *cb_arg)
+static int load_field(const char *tree, const char *key, size_t len, settings_read_cb read_cb,
+		      void *cb_arg)
 {
 	const struct node_field *f = node_field_find(key);
 	char text[NODE_FIELD_STR_MAX];
 	ssize_t n;
 	int rc;
 
-	if (f == NULL) {
-		LOG_WRN("app/%s: unknown key ignored", key ? key : "");
+	if (f == NULL || strcmp(node_field_tree(f), tree) != 0) {
+		LOG_WRN("%s/%s: unknown key ignored", tree, key ? key : "");
 		rc = -ENOENT;
 		goto out;
 	}
 	if (len >= sizeof(text)) {
-		LOG_WRN("app/%s: stored value too long, default kept", key);
+		LOG_WRN("%s/%s: stored value too long, default kept", tree, key);
 		rc = -E2BIG;
 		goto out;
 	}
 	n = read_cb(cb_arg, text, len);
 	if (n < 0) {
-		LOG_WRN("app/%s: read failed (%d)", key, (int)n);
+		LOG_WRN("%s/%s: read failed (%d)", tree, key, (int)n);
 		rc = (int)n;
 		goto out;
 	}
@@ -508,32 +514,34 @@ static int app_set(const char *key, size_t len, settings_read_cb read_cb, void *
 		n = 0;
 	}
 	if (strlen(text) != (size_t)n) {
-		LOG_WRN("app/%s: stored value not text, default kept", key);
+		LOG_WRN("%s/%s: stored value not text, default kept", tree, key);
 		rc = -EINVAL;
 		goto out;
 	}
 	rc = node_field_parse(f, text, false);
 	if (rc == -ERANGE && (f->flags & NODE_FF_LOAD_IGNORE)) {
-		LOG_WRN("app/%s: stored value out of range, default kept", key);
+		LOG_WRN("%s/%s: stored value out of range, default kept", tree, key);
 		rc = 0;
 	} else if (rc != 0) {
-		LOG_WRN("app/%s: stored value refused (%d), default kept", key, rc);
+		LOG_WRN("%s/%s: stored value refused (%d), default kept", tree, key, rc);
 	}
 out:
 	node_zeroize(text, sizeof(text));
 	return rc;
 }
 
+/* The only handler of "app/": the Applications' Fields and the module's first ones. */
+static int app_set(const char *key, size_t len, settings_read_cb read_cb, void *cb_arg)
+{
+	return load_field("app", key, len, read_cb, cb_arg);
+}
+
 SETTINGS_STATIC_HANDLER_DEFINE(node_app, "app", NULL, app_set, NULL, NULL);
 
-/* "node/" is reserved for new module Fields (ADR-0003); none exist yet. */
+/* "node/": module Fields added after v0.1 (NODE_FF_NODE_KEY, ADR-0003). */
 static int node_set(const char *key, size_t len, settings_read_cb read_cb, void *cb_arg)
 {
-	ARG_UNUSED(len);
-	ARG_UNUSED(read_cb);
-	ARG_UNUSED(cb_arg);
-	LOG_WRN("node/%s: unknown key ignored", key ? key : "");
-	return -ENOENT;
+	return load_field("node", key, len, read_cb, cb_arg);
 }
 
 SETTINGS_STATIC_HANDLER_DEFINE(node_node, "node", NULL, node_set, NULL, NULL);

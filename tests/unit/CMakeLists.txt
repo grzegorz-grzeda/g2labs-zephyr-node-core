@@ -35,6 +35,7 @@ target_sources(app PRIVATE
 	src/test_names.c
 	src/test_button.c
 	src/test_wifi_step.c
+	src/test_wifi_roam.c
 	src/test_reboot.c
 	src/test_fota.c
 	src/test_fota_state.c

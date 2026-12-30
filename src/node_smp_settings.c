@@ -20,8 +20,29 @@
 #error "CONFIG_MCUMGR_GRP_SETTINGS needs CONFIG_NODE_SMP_SETTINGS (the Node's access hook)"
 #endif
 
-#define PREFIX     "app/"
-#define PREFIX_LEN (sizeof(PREFIX) - 1)
+/* The Field named "<tree>/<key>" in its own tree ("app/" or "node/"), or NULL; *key: its key. */
+static const struct node_field *smp_field(const char *name, const char **key)
+{
+	const struct node_field *f;
+	const char *slash = name != NULL ? strchr(name, '/') : NULL;
+	size_t tlen;
+
+	if (slash == NULL) {
+		return NULL;
+	}
+	f = node_field_find(slash + 1);
+	if (f == NULL) {
+		return NULL;
+	}
+	tlen = strlen(node_field_tree(f));
+	if ((size_t)(slash - name) != tlen || strncmp(name, node_field_tree(f), tlen) != 0) {
+		return NULL;
+	}
+	if (key != NULL) {
+		*key = slash + 1;
+	}
+	return f;
+}
 
 int node_smp_settings_decide(enum node_smp_op op, const char *name, const char *val, size_t len,
 			     const char **err)
@@ -33,9 +54,7 @@ int node_smp_settings_decide(enum node_smp_op op, const char *name, const char *
 		*err = "only writes";
 		return NODE_SMP_DENY;
 	}
-	f = (name != NULL && strncmp(name, PREFIX, PREFIX_LEN) == 0)
-		    ? node_field_find(name + PREFIX_LEN)
-		    : NULL;
+	f = smp_field(name, NULL);
 	/* A SECRET is refused even when a hand-written descriptor flags it writable. */
 	if (f == NULL || !(f->flags & NODE_FF_SMP_WRITABLE) || f->type == NODE_FT_SECRET) {
 		*err = "not writable over SMP";
@@ -68,7 +87,7 @@ int node_smp_settings_write(const char *name, const void *val, size_t len, const
 		return -EACCES;
 	}
 	/* decide() allowed len < NODE_FIELD_STR_MAX bytes without a NUL. */
-	key = name + PREFIX_LEN;
+	(void)smp_field(name, &key);
 	if (len > 0) {
 		memcpy(text, val, len);
 	}

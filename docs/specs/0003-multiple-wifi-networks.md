@@ -2,7 +2,7 @@
 id: SPEC-0003
 type: spec
 title: Multiple Wi-Fi networks with signal-based roaming
-status: ready
+status: in-progress
 group: wifi
 labels: [wifi, roaming, web]
 related: [ADR-0004, ADR-0003, SPEC-0001, arch/overview]
@@ -76,9 +76,9 @@ Security:
 
 ## Interfaces and contracts
 
-- Settings: Zephyr `wifi_credentials` keys unchanged; new Field keys under `node/` (`roam`, `roam_rssi`, `roam_hyst`, `roam_scan`, `roam_hold`; ≤ `NODE_FIELD_KEY_MAX`). Exact names fixed in ISSUE-0013.
+- Settings: Zephyr `wifi_credentials` keys unchanged; new Field keys under `node/` `roam`, `roam_rssi`, `roam_hyst`, `roam_scan`, `roam_hold` (flag `NODE_FF_NODE_KEY`; over SMP as `node/<key>`).
 - HTTP: new routes on the Configuration page for the network list, scan and network save/delete. Names fixed in ISSUE-0015; existing routes unchanged (ADR-0003).
-- C API: `include/node/wifi.h` gets the decision types and function (ISSUE-0013); `node_wifi_next()` stays for the 0/1 path.
+- C API: `include/node/wifi_roam.h` (`node_roam_*`, ISSUE-0013); `node_wifi_next()` stays for the 0/1 path.
 
 ## Testing strategy
 

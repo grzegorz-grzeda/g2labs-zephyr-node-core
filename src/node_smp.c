@@ -10,10 +10,11 @@
  *   upload blocks the HTTP pull and shows on the Firmware tab until it stops, completes or is
  *   idle for UPLOAD_IDLE.
  *
- * - Settings over SMP (CONFIG_NODE_SMP_SETTINGS, ISSUE-0006): only a write of "app/<key>" of a
- *   Field flagged NODE_FF_SMP_WRITABLE (never a SECRET). The hook itself sets the Field through
- *   node_config_set() (its own validation, stored, applied at once, on_change), then answers
- *   for MCUmgr so MCUmgr does no settings_runtime_set() of its own. Reads, deletes, loads,
+ * - Settings over SMP (CONFIG_NODE_SMP_SETTINGS, ISSUE-0006): only a write of "<tree>/<key>"
+ *   ("app/" or "node/", node_field_tree()) of a Field flagged NODE_FF_SMP_WRITABLE (never a
+ *   SECRET). The hook itself sets the Field through node_config_set() (its own validation,
+ *   stored, applied at once, on_change), then answers for MCUmgr so MCUmgr does no
+ *   settings_runtime_set() of its own. Reads, deletes, loads,
  *   saves and commits are refused, so no stored secret can be read back over SMP. A client
  *   can still point host/user at its own broker, which then gets the stored MQTT password
  *   (SPEC-0002).

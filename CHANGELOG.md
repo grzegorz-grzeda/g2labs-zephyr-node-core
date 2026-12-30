@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- Roaming decisions (ISSUE-0013): `<node/wifi_roam.h>` with the Candidate table (RAM telemetry: last and smoothed RSSI, last seen, failed connects, switches), strongest-Candidate choice with fallback, the switch rule of ADR-0004 and the failed-switch block; Fields `roam`, `roam_rssi`, `roam_hyst`, `roam_scan`, `roam_hold` under `node/` (smp-writable) with Kconfig defaults (`CONFIG_NODE_WIFI_ROAM*`, `CONFIG_NODE_WIFI_CANDIDATES_MAX`).
+- `NODE_FF_NODE_KEY` and `node_field_tree()`: a Field stored under `node/<key>`; settings over SMP accept such a Field only as `node/<key>`.
 - Design docs: SPEC-0003 (multiple Wi-Fi networks with signal-based roaming), ADR-0004 (the Node picks and switches its network by signal), ISSUE-0013 to ISSUE-0016.
 
 ## [0.1.1] - 2026-12-20

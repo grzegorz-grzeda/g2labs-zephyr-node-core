@@ -196,7 +196,7 @@ ZTEST(node_smp_settings, test_allowlist_follows_every_field_descriptor)
 			const struct node_field *f = &g->fields[i];
 			bool want = (f->flags & NODE_FF_SMP_WRITABLE) && f->type != NODE_FT_SECRET;
 
-			snprintf(name, sizeof(name), "app/%s", f->key);
+			snprintf(name, sizeof(name), "%s/%s", node_field_tree(f), f->key);
 			if (want) {
 				zassert_equal(wr(name, "1"), NODE_SMP_WRITE, "%s", name);
 				allowed++;
@@ -205,8 +205,29 @@ ZTEST(node_smp_settings, test_allowlist_follows_every_field_descriptor)
 			}
 		}
 	}
-	/* 8 core + max_bri, t_offset, smp_hook */
-	zassert_equal(allowed, 11);
+	/* 8 core + 5 roaming (node/) + max_bri, t_offset, smp_hook */
+	zassert_equal(allowed, 16);
+}
+
+/* A Field is writable only under its own tree: "node/" for NODE_FF_NODE_KEY (SPEC-0003). */
+ZTEST(node_smp_settings, test_node_key_field_is_writable_only_under_node)
+{
+	zassert_equal(wr("node/roam_rssi", "-75"), NODE_SMP_WRITE);
+	ASSERT_DENIED(wr("app/roam_rssi", "-75"), NOT_WRITABLE, "app/roam_rssi");
+	ASSERT_DENIED(wr("node/host", "x"), NOT_WRITABLE, "node/host");
+	ASSERT_DENIED(wr("nodex/roam_rssi", "1"), NOT_WRITABLE, "nodex/roam_rssi");
+	ASSERT_DENIED(wr("roam_rssi", "1"), NOT_WRITABLE, "roam_rssi");
+}
+
+ZTEST(node_smp_settings, test_node_key_write_sets_the_field)
+{
+	const char *why = "x";
+
+	zassert_ok(node_smp_settings_write("node/roam_scan", "120", 3, &why));
+	zassert_is_null(why);
+	zassert_equal(node_roam_cfg.roam_scan, 120);
+	node_roam_cfg = test_boot_roam;
+	(void)settings_delete("node/roam_scan");
 }
 
 /* --- node_config_errmsg(): the message of a failed node_config_set() --- */

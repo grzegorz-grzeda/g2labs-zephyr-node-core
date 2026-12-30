@@ -108,6 +108,62 @@ config NODE_WIFI
 	  the Setup mode AP <host prefix>-<last 6 Device ID chars> with DHCP
 	  and a catch-all DNS. The snippet node-core enables what it needs.
 
+menu "Wi-Fi roaming (SPEC-0003)"
+
+config NODE_WIFI_ROAM
+	bool "Roaming on by default"
+	default y
+	help
+	  Default of the `roam` Field. With 2 or more Stored networks the Node
+	  scans in the background and switches to a clearly stronger access
+	  point (ADR-0004). With 0 or 1 network nothing changes.
+
+config NODE_WIFI_ROAM_THRESHOLD
+	int "Switch only below this smoothed RSSI (dBm)"
+	default -70
+	range -90 -50
+	help
+	  Default of the `roam_rssi` Field.
+
+config NODE_WIFI_ROAM_HYSTERESIS
+	int "A Candidate must be this much stronger (dB)"
+	default 8
+	range 3 20
+	help
+	  Default of the `roam_hyst` Field.
+
+config NODE_WIFI_ROAM_SCAN_S
+	int "Background scan interval (s)"
+	default 300
+	range 60 3600
+	help
+	  Default of the `roam_scan` Field.
+
+config NODE_WIFI_ROAM_HOLD_DOWN_S
+	int "Hold-down between switches (s)"
+	default 600
+	range 60 3600
+	help
+	  Default of the `roam_hold` Field; also how long a Candidate that
+	  failed a switch is not switched to.
+
+config NODE_WIFI_ROAM_FAST_SCAN_S
+	int "Background scan interval while weak (s)"
+	default 60
+	range 10 3600
+
+config NODE_WIFI_ROAM_CONFIRM_SCANS
+	int "Scans in a row the switch rule must hold"
+	default 2
+	range 1 10
+
+config NODE_WIFI_CANDIDATES_MAX
+	int "Candidates kept (RAM)"
+	default 8
+	range 2 32
+
+endmenu
+
 config NODE_BUTTON
 	bool "BOOT button: short press and Factory reset"
 	default y if GPIO && $(dt_alias_enabled,sw0)

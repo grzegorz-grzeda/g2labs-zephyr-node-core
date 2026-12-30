@@ -13,6 +13,7 @@
 #include <zephyr/settings/settings.h>
 #include <zephyr/ztest.h>
 #include <node/config.h>
+#include <node/wifi_roam.h>
 
 #include "app_fields.h"
 
@@ -512,4 +513,26 @@ ZTEST(node_config, test_non_empty_string_has_no_nul_on_flash)
 {
 	zassert_ok(node_config_set("ntp", "ntp.lan"));
 	ASSERT_STORED("app/ntp", "ntp.lan");
+}
+
+/* Module Fields after v0.1 live under "node/" (NODE_FF_NODE_KEY, ADR-0003, SPEC-0003). */
+ZTEST(node_config, test_node_key_field_is_stored_and_loaded_under_node)
+{
+	zassert_ok(node_config_set("roam_rssi", "-75"));
+	ASSERT_STORED("node/roam_rssi", "-75");
+	zassert_false(stored("app/roam_rssi").found);
+
+	node_roam_cfg = test_boot_roam;
+	zassert_ok(settings_load());
+	zassert_equal(node_roam_cfg.roam_rssi, -75);
+}
+
+ZTEST(node_config, test_node_key_field_is_not_loaded_from_app_and_app_field_not_from_node)
+{
+	zassert_equal(settings_runtime_set("app/roam_rssi", "-80", 3), -ENOENT);
+	zassert_equal(node_roam_cfg.roam_rssi, test_boot_roam.roam_rssi);
+	zassert_equal(settings_runtime_set("node/port", "1884", 4), -ENOENT);
+	zassert_equal(node_cfg.port, test_boot_cfg.port);
+	zassert_ok(settings_runtime_set("node/roam_hold", "900", 3));
+	zassert_equal(node_roam_cfg.roam_hold, 900);
 }

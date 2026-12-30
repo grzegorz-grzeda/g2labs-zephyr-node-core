@@ -8,16 +8,19 @@
 #include <zephyr/init.h>
 #include <zephyr/settings/settings.h>
 #include <node/config.h>
+#include <node/wifi_roam.h>
 
 #include "app_fields.h"
 
 struct test_app_cfg test_app;
 struct node_config test_boot_cfg;
+struct node_roam_cfg test_boot_roam;
 
 /* node_cfg as the module initialises it, before any test (or settings_load()) touches it. */
 static int snapshot(void)
 {
 	test_boot_cfg = node_cfg;
+	test_boot_roam = node_roam_cfg;
 	return 0;
 }
 SYS_INIT(snapshot, APPLICATION, 0);
@@ -53,13 +56,15 @@ void test_config_reset(void)
 
 	STRUCT_SECTION_FOREACH(node_field_group, g) {
 		for (size_t i = 0; i < g->count; i++) {
-			snprintf(name, sizeof(name), "app/%s", g->fields[i].key);
+			snprintf(name, sizeof(name), "%s/%s", node_field_tree(&g->fields[i]),
+				 g->fields[i].key);
 			(void)settings_delete(name);
 		}
 	}
 	(void)settings_delete("app/nosuch");
 	(void)settings_delete("node/nosuch");
 	node_cfg = test_boot_cfg;
+	node_roam_cfg = test_boot_roam;
 	test_app_defaults();
 }
 

@@ -13,6 +13,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <node/config.h>
+#include <node/wifi_roam.h>
 
 struct test_app_cfg {
 	uint8_t max_bri;     /* UINT 1..100 */
@@ -33,6 +34,9 @@ extern struct test_app_cfg test_app;
 
 /* node_cfg as it was at boot, before any test touched it. */
 extern struct node_config test_boot_cfg;
+
+/* node_roam_cfg at boot (<node/wifi_roam.h>). */
+extern struct node_roam_cfg test_boot_roam;
 
 /* Puts test_app back to the defaults below. */
 void test_app_defaults(void);

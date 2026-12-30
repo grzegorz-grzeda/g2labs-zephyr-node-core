@@ -5,7 +5,8 @@
 /*
  * Field descriptors (ADR-0002) and the settings they are stored in. Every Field is kept under
  * "app/<key>" as ASCII text without a terminating NUL, byte for byte as the Applications wrote
- * it before the module existed (ADR-0003).
+ * it before the module existed (ADR-0003). Module Fields added later (NODE_FF_NODE_KEY) are
+ * kept the same way under "node/<key>".
  */
 
 #ifndef NODE_CONFIG_H_
@@ -37,11 +38,13 @@ enum node_field_type {
 #define NODE_FF_LOAD_IGNORE  BIT(4) /* on load, out of range keeps the default (no clamp) */
 #define NODE_FF_NO_FORM      BIT(5) /* not rendered, validated or saved by the Configuration page */
 #define NODE_FF_KEEP_EMPTY   BIT(6) /* SECRET: an empty form value keeps the stored one */
+#define NODE_FF_NODE_KEY     BIT(7) /* stored under "node/<key>" (ADR-0003) */
 
 struct node_field_ui; /* <node/web.h> */
 
 struct node_field {
-	const char *key;   /* settings key under "app/", at most NODE_FIELD_KEY_MAX chars */
+	const char *key;   /* settings key under "app/" ("node/" with NODE_FF_NODE_KEY), at most
+			    * NODE_FIELD_KEY_MAX chars; unique across both subtrees */
 	const char *label; /* UI label */
 	const char *hint;  /* optional UI hint */
 	void *ptr;         /* storage */
@@ -239,11 +242,14 @@ int node_field_parse(const struct node_field *f, const char *text, bool strict);
  */
 int node_field_format(const struct node_field *f, char *buf, size_t len);
 
+/* The settings subtree of a Field: "node" with NODE_FF_NODE_KEY, else "app". */
+const char *node_field_tree(const struct node_field *f);
+
 /* The Field with this key in any group, or NULL. */
 const struct node_field *node_field_find(const char *key);
 
 /*
- * Strict parse, then settings_save_one("app/<key>", canonical text without NUL; an empty STR is
+ * Strict parse, then settings_save_one("<tree>/<key>", canonical text without NUL; an empty STR is
  * one NUL byte, ISSUE-0012); storage changes only when the save succeeds. -ENOENT for an unknown
  * key.
  */
@@ -255,7 +261,7 @@ int node_config_get(const char *key, char *buf, size_t len);
 /* STR/SECRET: value not empty; other types: always true. false for an unknown key. */
 bool node_config_is_set(const char *key);
 
-/* SECRET only (-EINVAL otherwise): deletes "app/<key>" and zeroes the storage. */
+/* SECRET only (-EINVAL otherwise): deletes "<tree>/<key>" and zeroes the storage. */
 int node_config_clear(const char *key);
 
 #ifdef __cplusplus
